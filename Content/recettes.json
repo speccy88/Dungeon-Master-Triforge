@@ -1,0 +1,49 @@
+{
+  "Acteurs": {
+    "Miner":    ["RockHoarder",   -1,0, 4,5,3],
+    "Courier":  ["Thief",         -1,0, 0,1,2],
+    "Scout":    ["Keese",         -1,0, 0,1,2],
+    "Sentinel": ["MiniHelmasaur", -1,0, 0,1,2],
+    "Pike":     ["Moblin",        -1,0, 0,1,2],
+    "Guard":    ["StalfosKnight",  1,0, 0,1,2],
+    "Smith":    ["Geldman",        2,0, 2,3],
+    "Mage":     ["Wizzrobe",       1,0, 0,1,2,3],
+    "Giant":    ["Hinox",         -1,0, 0,1,2],
+    "Warden":   ["Gibdo",         -1,0, 0,1,2],
+    "Foot":     ["GreenSwordSoldier",-1,0, 0,1,2],
+    "Knight":   ["BlueSwordSoldier", -1,0, 0,1,2],
+    "Sapper":   ["RedSpearSoldier",  -1,0, 0,1,2],
+    "Bow":      ["BlueArcher",       -1,0, 0,1],
+    "Flail":    ["BallAndChainTrooper",-1,0, 0,1,2],
+    "Hero":     ["Standing"],
+    "Cucco":    ["Cucco", -1,0, 0,1],
+    "Blue":     ["BlueRupee",-1,0,0],
+    "Red":      ["RedRupee",-1,0,0]
+  },
+  "Sols": {
+    "Earth": ["KakarikoLibraryAndShed",0],
+    "Stone": ["Smithy",5],
+    "Passage": ["OldMansCaveLower",0],
+    "Claimed": ["EasternPalace1FEntrance",0],
+    "Terrace": ["TowerOfHera2FEntrance",3],
+    "Treasury": ["OldMansCaveLower",7],
+    "Dorm": ["TowerOfHera2FEntrance",4],
+    "Coop": ["KakarikoLibraryAndShed",3],
+    "Yard": ["OldMansCaveLower",4],
+    "Forge": ["Smithy",2],
+    "Archive": ["EasternPalace1FEntrance",7]
+  },
+  "Objets": {
+    "Chest":  ["OldMansCaveLower","Special","Chest"],
+    "Open":   ["OldMansCaveLower","Special","BigChestOpen"],
+    "Steps":  ["TowerOfHera2FEntrance","Stretch","MiniStairsLR"],
+    "Pillar": ["TowerOfHera2FEntrance","Stretch","ColumnLR"],
+    "Block":  ["OldMansCaveLower","Stretch","BlockVertUD"],
+    "Plinth": ["EasternPalace1FEntrance","Stretch","TableRock4Way"],
+    "Hearth": ["Smithy","Special","Forge"],
+    "Desk":   ["KakarikoLibraryAndShed","Single","Table"],
+    "Idol":   ["EasternPalace1FEntrance","Single","Statue"],
+    "Spike":  ["OldMansCaveLower","Stretch","SpikeBlock4Way"],
+    "Sconce": ["OldMansCaveLower","Stretch","NWallTorchesLR"]
+  }
+}

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/Core/*.cs" Link="Core/%(Filename).cs" />
+    <Compile Include="../src/Game/Pixel.cs;../src/Game/Insignia.cs" Link="Art/%(Filename).cs"/>
+    <None Include="../Content/*" Link="Content/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

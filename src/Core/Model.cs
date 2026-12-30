@@ -1,0 +1,193 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ValboisDungeon.Core;
+
+public enum Ground
+{
+    Floor, Soil, Ore, Stone, Well
+}
+public enum Room
+{
+    None, Treasury, Dorm, Coop, Yard, Forge, Archive
+}
+public enum Device
+{
+    None, Wall, Door, Spikes, Turret, Seal
+}
+public enum Tool
+{
+    Dig, Treasury, Dorm, Coop, Yard, Forge, Archive, Wall, Door, Spikes, Turret, Seal, Fix, Rally, Inspect, Priority, Cancel, Sell, Claim
+}
+public enum Role
+{
+    Miner, Courier, Scout, Sentinel, Pike, Guard, Smith, Mage, Giant, Warden, Foot, Knight, Bow, Sapper, Flail, Hero
+}
+public enum Act
+{
+    Idle, Walk, Dig, Claim, Build, Collect, Deposit, Flee, Emerge, Home, Eat, Sleep, Train, Craft, Fetch, Deliver, Study, Patrol, Defend, Retreat, Attack, Breach, Windup, Return, Dazed
+}
+public enum Result
+{
+    Running, Won, Lost
+}
+public enum Fx
+{
+    Dust, Sparks, Feathers, Blow, Arrow, Magic, Shock, Coin, Arrival, Warning, Wood, Fire
+}
+
+public sealed class Stats
+{
+    public string Nom = "";
+    public int Vie, Pas, Dégâts, Délai = 10, Portée = 1, Lits, Limite, Nids, Cibles, Forges, Livres, Dortoir, Trésors, Charges;
+}
+
+public sealed class Wave
+{
+    public int À, Groupes;
+    public Role[] Rangs = [];
+}
+
+public sealed class Rules
+{
+    public int Départ, Puits, Trésor, Portage, Lutin, Secours, Arrivée, Éclosion, Repas, Paie, Salaire,
+        Séance, Frais, Recherche, Fabrication, Préavis, Appel, Alerte;
+    public int[] Filon, FilonRiche;
+    public Dictionary<Tool, int> Prix;
+    public Dictionary<Room, int> Surfaces;
+    public Dictionary<Role, Stats> Unités;
+    public Dictionary<Device, Stats> Dispositifs;
+    public Wave[] Vagues;
+    public static readonly JsonSerializerOptions Json = new()
+    {
+        IncludeFields = true,
+        IgnoreReadOnlyProperties = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+    public static Rules Load(string content)
+    {
+        var data = JsonSerializer.Deserialize<Rules>(File.ReadAllText(Path.Combine(content, "equilibre.json")), Json);
+        if (data == null || data.Puits <= 0 || data.Portage < 20 || data.Arrivée <= 0 ||
+            data.Vagues.Length == 0 || data.Vagues.SelectMany(w => w.Rangs).Count(r => r == Role.Hero) != 1 ||
+            !data.Vagues[^1].Rangs.Contains(Role.Hero) ||
+            data.Filon.Concat(data.FilonRiche).Any(v => v is not (1 or 5 or 20)))
+            throw new InvalidDataException("Équilibre incompatible");
+        return data;
+    }
+}
+
+public sealed class Order
+{
+    public Tool What;
+    public int Price, Owner, Work, Direction;
+    public bool Urgent;
+    // La caisse existe soit à l'atelier ou au sol, soit chez son unique porteur.
+    public int Box = -1, Carrier;
+    public bool Made => Box >= 0 || Carrier != 0;
+    public bool Factory => What is Tool.Door or Tool.Spikes or Tool.Turret or Tool.Seal or Tool.Fix;
+}
+
+public sealed class Cell
+{
+    public Ground Land;
+    public bool Owned;
+    public int Vein = -1;
+    public Room Room;
+    public Device Device;
+    public int Hp, Facing, ReadyAt, Ammo, Risk, Cracks;
+    public bool Locked, Seen, Braced;
+    public Order Job;
+    public List<int> Gems;
+    public int Picker, DropTime;
+    public bool Hard => Land != Ground.Floor || Device == Device.Wall;
+    public bool Pass => !Hard && !Locked;
+    public bool Solid => Hard || Device == Device.Door;
+}
+
+public sealed class Unit
+{
+    public int Id, Pos, Prev, Moved, Steps, Face = 2, Hp, Born;
+    public Role Role;
+    public Act Act;
+    public int Task = -1, Goal = -1, Target, Wait, Cool, Busy, Swing, Stun, Slow, Protect, Exposed;
+    public int Hunger, Tired, Mood = 100, Xp, Due, Debt, Bed = -1, Bed2 = -1, Bird, Meals, Left;
+    public int Training, LostTime, RestUntil, LastSeen, LastStrike, PathCost, Alternative, Choice;
+    public bool Revived, Leaving, Withdraw, Warned, Passing;
+    public List<int> Bag = [];
+    public int Crate = -1, Service = -1;
+    public bool Human => Role >= Role.Foot;
+    public bool Worker => Role <= Role.Courier;
+    public bool Resident => !Human && !Worker;
+    public bool Alive => Hp > 0;
+    public int Cargo => Bag.Sum();
+}
+
+public sealed class Bird
+{
+    public int Id, Pos, Home, Who, Prev, Moved;
+}
+public sealed record WaveEntry(Role Role, int Lane, int At);
+public sealed record Pulse(Fx Kind, int Pos, int Target, int Born, int Life, int Variant);
+public sealed record Notice(string Text, int Pos, int Until, bool Warning);
+public sealed class Colony
+{
+    public int Version = 1, Time, Well, Gold, Extracted, Deposited, Spent, Refunded, Hit, FriendlyLost, HumanLost;
+    public Cell[] Grid = new Cell[1024];
+    public int[] Gates = [-1, -1, -1], Sound = new int[3], Rally = [-1, -1];
+    public int Defence, NextId = 1, NextGuest, Rescue, Wave, NextWave, PendingWorker, Meals, Research, Lessons, Manufactured;
+    public int[] Lanes = [];
+    public bool HeroDead, HeroArrived, NoGuests, Recall = true, Rescued, Marked, DormBuilt, Mined, Full;
+    public Role? Favoured;
+    public Result End;
+    public List<WaveEntry> Queue = [];
+    public List<Unit> People = [];
+    public List<Bird> Birds = [];
+    public Dictionary<int, int> Nests = [];
+    public List<Pulse> Events = [];
+    public List<Notice> Notices = [];
+    public uint Seed = 3478912;
+    public int Reserved => PendingWorker + Grid.Sum(t => t.Job?.Price ?? 0);
+    public int Money => Gold - Reserved;
+    public int Loose => Grid.Sum(t => t.Gems?.Sum() ?? 0);
+    public int Transit => People.Sum(a => a.Cargo);
+    public bool WaveOn => Queue.Count > 0 || People.Any(a => a.Human);
+    public bool Tutorial => !Marked || !Mined || Deposited == 0 || !DormBuilt;
+    public int Pick(int max)
+    {
+        // xorshift32. La graine appartient à la sauvegarde. Aucun tirage dans le dessin.
+        Seed ^= Seed << 13;
+        Seed ^= Seed >> 17;
+        Seed ^= Seed << 5;
+        return (int)(Seed % (uint)Math.Max(1, max));
+    }
+}
+
+public static class Grid
+{
+    public const int N = 32, Size = N * N, Hz = 10, Centre = 16 * N + 16;
+    public static int X(int p) => p & 31;
+    public static int Y(int p) => p >> 5;
+    public static bool Valid(int p) => (uint)p < Size;
+    public static int At(int x, int y) => (uint)x < N && (uint)y < N ? y * N + x : -1;
+    public static int Distance(int a, int b) => Math.Abs(X(a) - X(b)) + Math.Abs(Y(a) - Y(b));
+    public static int Next(int p, int d) => d switch { 0 => p >= 32 ? p - 32 : -1, 1 => X(p) < 31 ? p + 1 : -1, 2 => p < 992 ? p + 32 : -1, _ => X(p) > 0 ? p - 1 : -1 };
+    public static int Dir(int p, int q)
+    {
+        int dx = X(q) - X(p), dy = Y(q) - Y(p);
+        return Math.Abs(dx) > Math.Abs(dy) ? (dx < 0 ? 3 : 1) : (dy < 0 ? 0 : 2);
+    }
+    public static bool Rim(int p) => Distance(p, Centre) <= 3 && (Math.Abs(X(p) - 16) == 2 || Math.Abs(Y(p) - 16) == 2);
+    public static readonly int[] Ring = [At(16,14),At(15,14),At(17,14),At(14,15),At(18,15),At(14,16),
+        At(18,16),At(14,17),At(18,17),At(15,18),At(17,18),At(16,18)];
+    public static IEnumerable<int> Box(int from, int to)
+    {
+        if (!Valid(from) || !Valid(to))
+            yield break;
+        for (int y = Math.Min(Y(from), Y(to)); y <= Math.Max(Y(from), Y(to)); y++)
+            for (int x = Math.Min(X(from), X(to)); x <= Math.Max(X(from), X(to)); x++)
+                yield return At(x, y);
+    }
+    public static string Lane(int i) => i switch { 0 => "A · Ouest", 1 => "B · Nord", 2 => "C · Est", _ => "?" };
+    public static string Clock(int tick) => $"{Math.Max(0, tick) / 600:00}:{Math.Max(0, tick) / 10 % 60:00}";
+    public static string Direction(int d) => d switch { 0 => "Nord", 1 => "Est", 2 => "Sud", _ => "Ouest" };
+}

@@ -1,0 +1,19 @@
+DUNGEON MASTER
+Le puits de Valbois  •  Triforge 1.10.1  •  Mac Apple Silicon
+
+1. Installez Triforge dans Applications. Ajoutez votre propre copie USA
+   non modifiée de A Link to the Past dans Triforge si nécessaire.
+2. Ouvrez Dungeon Master.app. Le lanceur requiert Python 3. Il vérifie
+   le profil de test « Dungeon Master » et le crée au premier lancement.
+   Il utilise exclusivement le premier emplacement de ce profil en accès
+   direct. Si le choix d'un fichier apparaît, sélectionnez votre colonie
+   ou un emplacement libre.
+3. Appuyez sur Espace dans la mine et ouvrez le Guide de jeu.pdf.
+   H affiche l'aide dans le jeu et K enregistre votre progression.
+
+Quittez la partie avant de relancer Triforge avec votre profil habituel.
+Les parties sont conservées séparément dans votre bibliothèque macOS.
+Déplacer l’application ne déplace pas les sauvegardes.
+
+Ce lanceur arm64 est signé localement, sans notarisation Apple.
+Il contient le mod. Le moteur et les ressources du joueur restent externes.

@@ -1,0 +1,23 @@
+bin/
+obj/
+.triforge/
+Properties/launchSettings.json
+.DS_Store
+*.dat
+*.tables
+*.sfc
+*.smc
+*.sav*
+*.tfmod
+*.tfclip
+*.tfreplay
+*.log
+*.dll
+*.pdb
+**/__pycache__/
+private/
+dist/
+
+# Guides imprimables et aperçus locaux
+output/pdf/
+tmp/pdfs/

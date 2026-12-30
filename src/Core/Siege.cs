@@ -1,0 +1,496 @@
+using static ValboisDungeon.Core.Grid;
+
+namespace ValboisDungeon.Core;
+
+public sealed partial class Mine
+{
+    public int[] Forecast(int count)
+    {
+        var ordered = Enumerable.Range(0, 3).OrderByDescending(OpenGate).ThenByDescending(i => S.Sound[i]).ThenBy(i => i);
+        return ordered.Take(count).ToArray();
+    }
+    public bool CallWave()
+    {
+        if (S.End != Result.Running || S.Wave >= R.Vagues.Length || S.WaveOn)
+            return false;
+        S.NextWave = Math.Min(S.Time + R.Appel * Hz, S.NextWave);
+        Warn();
+        return true;
+    }
+    void Warn()
+    {
+        if (S.Lanes.Length > 0)
+            return;
+        S.Lanes = Forecast(R.Vagues[S.Wave].Groupes);
+        foreach (int g in S.Lanes)
+            Emit(Fx.Warning, S.Gates[g], S.Gates[g], 24);
+        Say($"Assaut {S.Wave + 1} · " + string.Join(" + ", S.Lanes.Select(Lane)), S.Gates[S.Lanes[0]], true, 9);
+    }
+    void Siege()
+    {
+        if (S.Wave < R.Vagues.Length && S.Time >= S.NextWave - R.Préavis * Hz)
+        {
+            Warn();
+            if (S.Time >= S.NextWave)
+            {
+                var wave = R.Vagues[S.Wave];
+                foreach (int i in S.Lanes)
+                    S.Sound[i] /= 2;
+                for (int k = 0; k < wave.Rangs.Length; k++)
+                    S.Queue.Add(new(wave.Rangs[k], S.Lanes[k % S.Lanes.Length], S.Time + 7 * (k / S.Lanes.Length)));
+                S.Wave++;
+                S.NextWave = S.Wave >= R.Vagues.Length ? int.MaxValue : S.Time + Hz * (R.Vagues[S.Wave].À - wave.À);
+                S.Lanes = [];
+            }
+        }
+        for (int i = 0; i < S.Queue.Count; i++)
+        {
+            var entry = S.Queue[i];
+            if (entry.At > S.Time)
+                continue;
+            int p = S.Gates[entry.Lane];
+            if (AtCell[p] != null || !C[p].Pass)
+                continue;
+            if (entry.Role == Role.Hero)
+            {
+                if (S.HeroArrived)
+                    throw new InvalidDataException("Champion en double");
+                S.HeroArrived = true;
+            }
+            var a = Spawn(entry.Role, p);
+            S.Queue.RemoveAt(i--);
+            Trace?.Invoke($"arrivée {a.Role} #{a.Id} par {entry.Lane} à {S.Time}");
+            if (a.Role == Role.Hero || Detection || S.People.Any(u => u.Role == Role.Scout && u.Alive))
+                Say(a.Role == Role.Hero ? "Le champion approche" : $"{Data(a).Nom} · {Lane(entry.Lane)}", p, true, 5);
+        }
+    }
+    Unit Nearest(Unit a, int radius, bool line = true)
+    {
+        Unit best = null;
+        int min = int.MaxValue;
+        foreach (var b in S.People)
+        {
+            if (!b.Alive || b.Human == a.Human || b.Act == Act.Emerge || b.Leaving)
+                continue;
+            int d = Distance(a.Pos, b.Pos);
+            if (d > radius || line && !Visible(a.Pos, b.Pos))
+                continue;
+            int cost = d * 12 + (b.Worker ? 14 : 0) - (a.Target == b.Id ? 5 : 0);
+            if (cost < min)
+            {
+                best = b;
+                min = cost;
+            }
+        }
+        return best;
+    }
+    public void SetRecall()
+    {
+        S.Recall = !S.Recall;
+        foreach (var a in S.People.Where(u => u.Resident))
+            a.Withdraw = S.Recall && a.Hp * 3 < Data(a).Vie;
+        Say(S.Recall ? "Les blessés se replient" : "Tenir la position", Centre);
+    }
+    public int RallyFor(Unit a)
+    {
+        int primary = S.Rally[S.Defence], secondary = S.Rally[1 - S.Defence];
+        if (Valid(primary))
+            return Valid(secondary) && a.Id % 3 == 0 ? secondary : primary;
+        if (Valid(secondary))
+            return secondary;
+        if (S.Lanes.Length > 0)
+            return Muster(S.Lanes[a.Id % S.Lanes.Length]);
+        return Centre;
+    }
+    // Le point de garde par défaut reste en retrait du seuil. Les renforts de la surface
+    // peuvent ainsi entrer, même si l'avant-garde tient la galerie.
+    readonly (int Rev, int Pos)[] muster = new (int, int)[3];
+    int Muster(int lane)
+    {
+        if (muster[lane].Rev == Revision)
+            return muster[lane].Pos;
+        int entry = S.Gates[lane];
+        Search(entry);
+        int end = Best(Ring);
+        int p = end;
+        for (int i = 0; i < 5 && p >= 0 && parent[p] != entry; i++)
+        {
+            int next = parent[p];
+            if (!Valid(next) || C[next].Device != Device.None)
+                break;
+            p = next;
+        }
+        if (p < 0)
+            p = Centre;
+        muster[lane] = (Revision, p);
+        return p;
+    }
+    public bool Spotted(Unit enemy)
+    {
+        if (!enemy.Human || Detection || enemy.Role == Role.Hero || Distance(enemy.Pos, Centre) <= 7)
+            return true;
+        return S.People.Any(u => !u.Human && u.Alive && Distance(u.Pos, enemy.Pos) <= (u.Role == Role.Scout ? 10 : 4));
+    }
+    // Les combattants se replient sur une cible accessible si la première est derrière un mur.
+    bool Intercept(Unit u)
+    {
+        int flag = RallyFor(u);
+        bool ordered = Valid(S.Rally[0]) || Valid(S.Rally[1]);
+        Search(u.Pos, u);
+        int best = Infinity, post = -1;
+        Unit enemy = null;
+        foreach (var b in S.People)
+        {
+            if (!b.Human || !b.Alive)
+                continue;
+            int d = Distance(b.Pos, Centre);
+            if (ordered && d > 7 && Distance(b.Pos, flag) > 8)
+                continue;
+            int q = StrikePoint(u, b, Data(u).Portée);
+            if (q < 0)
+                continue;
+            int value = dist[q] + d * 4 - (b.Id == u.Target ? 17 : 0) - (Rim(b.Pos) ? 115 : 0);
+            if (value < best)
+            {
+                enemy = b;
+                best = value;
+                post = q;
+            }
+        }
+        if (enemy == null)
+        {
+            if (ordered)
+            {
+                Defend(u);
+                return true;
+            }
+            return false;
+        }
+        if (u.Act != Act.Attack)
+            Release(u);
+        u.Act = Act.Attack;
+        u.Target = enemy.Id;
+        StepTo(u, post);
+        return true;
+    }
+    void Defend(Unit a)
+    {
+        if (a.Act != Act.Defend)
+        {
+            Release(a);
+            a.Act = Act.Defend;
+        }
+        int loc = RallyFor(a);
+        Search(a.Pos, a);
+        int p = FreeNear(loc, 5, a);
+        if (p < 0 || S.Gates.Contains(p))
+            p = FreeNear(Centre, 5, a);
+        if (p >= 0 && p != a.Pos)
+            StepTo(a, p);
+    }
+    void Fight(Unit a, Unit b)
+    {
+        if (a.Act != Act.Attack)
+            Release(a);
+        a.Act = Act.Attack;
+        a.Target = b.Id;
+        if (!CanMove(a))
+            return;
+        int reach = Data(a).Portée, d = Distance(a.Pos, b.Pos);
+        if (a.Role == Role.Mage && d <= 1 && a.Cool > S.Time)
+        {
+            for (int k = 0; k < 4; k++)
+            {
+                int p = Next(a.Pos, k);
+                if (Valid(p) && Linked[p] && AtCell[p] == null && Distance(p, b.Pos) > d && Visible(p, b.Pos))
+                {
+                    Move(a, p);
+                    return;
+                }
+            }
+        }
+        if (d <= reach && Visible(a.Pos, b.Pos))
+        {
+            Attack(a, b);
+            return;
+        }
+        Search(a.Pos, a);
+        int goal = StrikePoint(a, b, reach);
+        if (goal < 0)
+        {
+            if (!a.Human)
+                Defend(a);
+            else
+                March(a);
+            return;
+        }
+        StepTo(a, goal);
+    }
+    int StrikePoint(Unit a, Unit b, int reach)
+    {
+        int best = -1, cost = Infinity;
+        for (int y = Y(b.Pos) - reach; y <= Y(b.Pos) + reach; y++)
+            for (int x = X(b.Pos) - reach; x <= X(b.Pos) + reach; x++)
+            {
+                int p = At(x, y);
+                if (!Valid(p) || p == b.Pos || Distance(p, b.Pos) > reach || dist[p] >= cost || C[p].Solid ||
+                    AtCell[p] != null && AtCell[p] != a || !Visible(p, b.Pos))
+                    continue;
+                best = p;
+                cost = dist[p];
+            }
+        return best;
+    }
+    void Invade(Unit a)
+    {
+        if (ResolveWindup(a) || !CanMove(a))
+            return;
+        if (a.Role == Role.Sapper)
+        {
+            for (int d = 0; d < 4; d++)
+            {
+                int q = Next(a.Pos, d);
+                if (Valid(q) && C[q].Device >= Device.Spikes)
+                    C[q].Seen = true;
+            }
+        }
+        var b = Nearest(a, Data(a).Portée);
+        if (b != null)
+        {
+            Attack(a, b);
+            return;
+        }
+        if (Rim(a.Pos))
+        {
+            a.Face = Dir(a.Pos, Centre);
+            a.Act = Act.Attack;
+            if (a.Cool > S.Time)
+                return;
+            int amount = Math.Min(S.Well, Data(a).Dégâts);
+            S.Well -= amount;
+            S.Hit += amount;
+            a.Swing = S.Time + 4;
+            a.Cool = S.Time + Data(a).Délai;
+            Emit(Fx.Blow, Next(a.Pos, a.Face));
+            if (S.Time % 30 < 10 || S.Well <= 0)
+                Say("Le puits est attaqué", Centre, true);
+            return;
+        }
+        March(a);
+    }
+    void March(Unit a)
+    {
+        a.Act = Act.Walk;
+        Search(a.Pos, a);
+        int goal = Best(Ring, true);
+        if (goal < 0)
+            goal = Best(Ring);
+        bool breakWall = goal < 0;
+        if (breakWall)
+        {
+            Search(a.Pos, a, true);
+            goal = Best(Ring);
+        }
+        if (goal < 0)
+            return;
+        if (a.Role == Role.Hero)
+        {
+            int old = goal;
+            a.PathCost = dist[old];
+            int routeA = first[old];
+            int Score(int end)
+            {
+                int cost = 0;
+                for (int p = end; p != a.Pos; p = parent[p])
+                {
+                    var t = C[p];
+                    cost += 10 + (t.Device == Device.Door ? t.Hp : 0) + (t.Device == Device.Wall ? 200 : 0);
+                    cost += Math.Min(120, t.Risk * 3) + (t.Seen ? 55 : 0);
+                }
+                return cost;
+            }
+            int baseCost = Score(old);
+            Search(a.Pos, a, breakWall, true, routeA);
+            goal = Best(Ring);
+            int safeCost = goal >= 0 ? Score(goal) : Infinity;
+            a.PathCost = baseCost;
+            a.Alternative = safeCost;
+            if (safeCost >= baseCost)
+            {
+                Search(a.Pos, a, breakWall);
+                goal = old;
+                a.Choice = 1;
+            }
+            else
+                a.Choice = 2;
+        }
+        StepTo(a, goal);
+    }
+    void Breach(Unit a, int p)
+    {
+        a.Face = Dir(a.Pos, p);
+        a.Act = Act.Breach;
+        a.Goal = p;
+        if (a.Cool > S.Time)
+            return;
+        var t = C[p];
+        if (t.Cracks == 0)
+        {
+            Say("Brèche en préparation", p, true);
+            Emit(Fx.Warning, p, p, 12);
+        }
+        int amount = a.Role == Role.Sapper ? 28 : a.Role == Role.Hero ? 23 : Math.Max(5, Data(a).Dégâts);
+        t.Hp -= t.Braced ? amount * 3 / 4 : amount;
+        t.Cracks = Math.Clamp(1 + (R.Dispositifs[t.Device].Vie - t.Hp) * 3 / R.Dispositifs[t.Device].Vie, 1, 3);
+        a.Cool = S.Time + 10;
+        a.Swing = S.Time + 4;
+        Emit(Fx.Dust, p, a.Pos);
+        if (t.Hp <= 0)
+        {
+            Cancel(p);
+            t.Device = Device.None;
+            t.Locked = t.Braced = false;
+            t.Cracks = 0;
+            t.Hp = 0;
+            Rebuild();
+            Say("Rempart détruit", p, true);
+        }
+    }
+    void Attack(Unit a, Unit b)
+    {
+        if (!a.Alive || !b.Alive || a.Worker || Distance(a.Pos, b.Pos) > Data(a).Portée || !Visible(a.Pos, b.Pos))
+            return;
+        a.Face = Dir(a.Pos, b.Pos);
+        a.Target = b.Id;
+        a.Act = Act.Attack;
+        if (a.Cool > S.Time)
+            return;
+        if ((a.Role == Role.Hero || a.Role == Role.Giant) && S.Time >= a.LastStrike + 60)
+        {
+            a.Act = Act.Windup;
+            a.Wait = S.Time + 13;
+            a.LastStrike = S.Time;
+            Emit(Fx.Warning, a.Pos, a.Pos, 13);
+            return;
+        }
+        bool ranged = Distance(a.Pos, b.Pos) > 1;
+        a.Swing = S.Time + 4;
+        a.Cool = S.Time + Data(a).Délai;
+        Emit(ranged ? a.Role == Role.Mage ? Fx.Magic : Fx.Arrow : Fx.Blow, a.Pos, b.Pos, ranged ? 5 : 4);
+        int hit = Power(a);
+        if (a.Role == Role.Warden)
+            b.Slow = S.Time + 17;
+        if (a.Role == Role.Bow && b.Role == Role.Warden)
+        {
+            hit += 7;
+            Emit(Fx.Fire, b.Pos, b.Pos, 9);
+        }
+        Hurt(b, hit, a.Pos, ranged, a);
+    }
+    int Power(Unit a) => Math.Max(1, Data(a).Dégâts + Math.Min(6, a.Xp) - (a.Mood < 35 ? 4 : 0));
+    bool ResolveWindup(Unit a)
+    {
+        if (a.Act != Act.Windup)
+            return false;
+        if (S.Time < a.Wait)
+            return true;
+        a.Act = Act.Attack;
+        a.Wait = 0;
+        a.Swing = S.Time + 5;
+        a.Cool = S.Time + 19;
+        a.Exposed = S.Time + 16;
+        Emit(Fx.Shock, a.Pos, a.Pos, 8);
+        foreach (var b in S.People)
+        {
+            if (b.Alive && a.Human != b.Human && Distance(a.Pos, b.Pos) <= 2 && Visible(a.Pos, b.Pos))
+            {
+                Hurt(b, Power(a) + 8, a.Pos, false, a);
+                b.Stun = S.Time + 8;
+            }
+        }
+        return true;
+    }
+    public void Hurt(Unit a, int amount, int source, bool missile = false, Unit attacker = null)
+    {
+        if (!a.Alive || a.Act == Act.Emerge)
+            return;
+        bool front = a.Face == Dir(a.Pos, source);
+        if (a.Role == Role.Sentinel && front)
+            amount = Math.Max(1, amount / 2);
+        if (a.Role == Role.Hero)
+        {
+            if (a.Exposed > S.Time)
+                amount += amount / 2;
+            else if (missile && (a.Protect > S.Time || front && a.Act != Act.Windup && a.Cool <= S.Time))
+            {
+                a.Protect = S.Time + 5;
+                amount = Math.Max(1, amount / 4);
+                Emit(Fx.Sparks, a.Pos);
+            }
+        }
+        a.Hp -= amount;
+        a.LastSeen = S.Time;
+        if (a.Hp > 0)
+            return;
+        if (a.Role == Role.Guard && !a.Revived && S.People.Any(b => b != a && b.Alive && b.Resident && Distance(b.Pos, a.Pos) <= 2 && Visible(b.Pos, a.Pos)))
+        {
+            a.Revived = true;
+            a.Hp = Data(a).Vie / 2;
+            a.Stun = S.Time + 12;
+            Emit(Fx.Magic, a.Pos);
+            return;
+        }
+        if (attacker != null && attacker.Resident)
+            attacker.Xp++;
+        if (a.Cargo > 0)
+        {
+            Spill(a.Pos, a.Bag);
+            a.Bag.Clear();
+        }
+        Release(a);
+        AtCell[a.Pos] = null;
+        if (a.Human)
+        {
+            S.HumanLost++;
+            if (a.Role == Role.Hero)
+                S.HeroDead = true;
+        }
+        else
+            S.FriendlyLost++;
+        Emit(Fx.Dust, a.Pos);
+        Trace?.Invoke($"perte #{a.Id} {a.Role}");
+    }
+    public bool InRange(int p, int q)
+    {
+        var t = C[p];
+        if (t.Device < Device.Spikes || Distance(p, q) > R.Dispositifs[t.Device].Portée)
+            return false;
+        if (t.Device == Device.Turret && (Dir(p, q) != t.Facing || X(p) != X(q) && Y(p) != Y(q)))
+            return false;
+        return Visible(p, q);
+    }
+    void Devices()
+    {
+        if (!S.WaveOn)
+            return;
+        for (int p = 0; p < Size; p++)
+        {
+            var t = C[p];
+            if (t.Device < Device.Spikes || t.Ammo <= 0 || t.ReadyAt > S.Time)
+                continue;
+            var b = S.People.Where(a => a.Human && a.Alive && InRange(p, a.Pos)).MinBy(a => Distance(a.Pos, p));
+            if (b == null)
+                continue;
+            var spec = R.Dispositifs[t.Device];
+            t.ReadyAt = S.Time + spec.Délai;
+            t.Ammo--;
+            t.Seen = true;
+            C[b.Pos].Risk += spec.Dégâts;
+            bool ranged = t.Device == Device.Turret;
+            if (t.Device == Device.Seal)
+                b.Slow = S.Time + 50;
+            Hurt(b, spec.Dégâts, p, ranged);
+            Emit(ranged ? Fx.Arrow : Fx.Sparks, p, b.Pos);
+        }
+    }
+}

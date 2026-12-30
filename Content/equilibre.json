@@ -1,0 +1,43 @@
+{
+  "Départ": 180, "Puits": 300, "Trésor": 100, "Portage": 25,
+  "Filon": [20,5], "FilonRiche": [20,20,5,5,5,1,1,1,1,1],
+  "Prix": {
+    "Treasury": 5, "Dorm": 4, "Coop": 5, "Yard": 7, "Forge": 8, "Archive": 9,
+    "Door": 14, "Spikes": 16, "Turret": 24, "Wall": 6, "Seal": 12, "Fix": 4
+  },
+  "Surfaces": {"Treasury":1,"Dorm":2,"Coop":4,"Yard":4,"Forge":4,"Archive":4},
+  "Lutin": 30, "Secours": 30, "Arrivée": 25, "Éclosion": 20, "Repas": 90,
+  "Paie": 120, "Salaire": 2, "Séance": 20, "Frais": 3, "Recherche": 35,
+  "Fabrication": 6, "Préavis": 45, "Appel": 10, "Alerte": 8,
+  "Unités": {
+    "Miner":    {"Nom":"Lutin",            "Vie":36,  "Pas":3},
+    "Courier":  {"Nom":"Porteur",          "Vie":35,  "Pas":2, "Trésors":8},
+    "Scout":    {"Nom":"Éclaireur",        "Vie":46,  "Pas":2, "Dégâts":5, "Délai":8,  "Lits":1, "Limite":2},
+    "Sentinel": {"Nom":"Sentinelle",       "Vie":104, "Pas":4, "Dégâts":8, "Délai":10, "Lits":1, "Nids":1},
+    "Pike":     {"Nom":"Lancier",          "Vie":70,  "Pas":3, "Dégâts":10,"Délai":11, "Portée":3, "Lits":1, "Cibles":1},
+    "Guard":    {"Nom":"Garde des cryptes","Vie":96,  "Pas":3, "Dégâts":13,"Délai":11, "Lits":1, "Cibles":2},
+    "Smith":    {"Nom":"Artisan",          "Vie":72,  "Pas":3, "Dégâts":7, "Délai":10, "Lits":1, "Forges":1},
+    "Mage":     {"Nom":"Arcaniste",        "Vie":56,  "Pas":3, "Dégâts":14,"Délai":15, "Portée":5, "Lits":1, "Livres":1},
+    "Giant":    {"Nom":"Colosse",          "Vie":176, "Pas":5, "Dégâts":22,"Délai":20, "Lits":2, "Nids":2, "Forges":1},
+    "Warden":   {"Nom":"Gardien tenace",   "Vie":124, "Pas":4, "Dégâts":11,"Délai":10, "Lits":1, "Dortoir":6, "Livres":1},
+    "Foot":     {"Nom":"Fantassin",        "Vie":47,  "Pas":4, "Dégâts":7, "Délai":11},
+    "Knight":   {"Nom":"Chevalier",        "Vie":92,  "Pas":4, "Dégâts":12,"Délai":10},
+    "Bow":      {"Nom":"Archer",           "Vie":42,  "Pas":4, "Dégâts":9, "Délai":13, "Portée":5},
+    "Sapper":   {"Nom":"Sapeur",           "Vie":56,  "Pas":3, "Dégâts":7, "Délai":11},
+    "Flail":    {"Nom":"Fléau",            "Vie":137, "Pas":5, "Dégâts":17,"Délai":14, "Portée":2},
+    "Hero":     {"Nom":"Champion",         "Vie":410, "Pas":3, "Dégâts":18,"Délai":11}
+  },
+  "Dispositifs": {
+    "Wall":   {"Vie":120},
+    "Door":   {"Vie":170},
+    "Spikes": {"Vie":60, "Dégâts":26,"Délai":35,"Portée":0, "Charges":3},
+    "Turret": {"Vie":80, "Dégâts":15,"Délai":18,"Portée":6, "Charges":8},
+    "Seal":   {"Vie":50, "Dégâts":4, "Délai":35,"Portée":1, "Charges":4}
+  },
+  "Vagues": [
+    {"À":240,"Groupes":1,"Rangs":["Foot","Foot","Foot","Foot"]},
+    {"À":480,"Groupes":1,"Rangs":["Sapper","Foot","Foot","Bow","Foot","Foot","Bow","Foot"]},
+    {"À":720,"Groupes":2,"Rangs":["Sapper","Sapper","Knight","Knight","Bow","Flail","Knight","Knight","Bow","Bow"]},
+    {"À":960,"Groupes":1,"Rangs":["Hero","Knight","Knight","Bow","Foot","Knight","Bow","Foot","Knight"]}
+  ]
+}
