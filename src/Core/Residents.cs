@@ -9,21 +9,21 @@ public sealed partial class Mine
     {
         Stats need = R.Unités[role];
         if (need.Limite > 0 && S.People.Count(a => a.Role == role && !a.Leaving) >= need.Limite)
-            return "Deux éclaireurs maximum";
+            return Tr("Deux éclaireurs maximum", "Two scouts maximum");
         if (need.Lits > FreeBeds)
-            return need.Lits == 2 ? "Deux lits requis" : Count(Room.Dorm) == 0 ? "Dortoir requis · 2 cases" : "Aucun lit libre";
+            return need.Lits == 2 ? Tr("Deux lits requis", "Two beds needed") : Count(Room.Dorm) == 0 ? Tr("Dortoir requis · 2 cases", "Dormitory needed · 2 tiles") : Tr("Aucun lit libre", "No free beds");
         if (need.Dortoir > Count(Room.Dorm))
-            return "Six lits requis";
+            return Tr("Six lits requis", "Six beds needed");
         if (need.Nids > Count(Room.Coop))
-            return need.Nids == 2 ? "Deux nids requis" : "Poulailler requis · 4 cases";
+            return need.Nids == 2 ? Tr("Deux nids requis", "Two nests needed") : Tr("Poulailler requis · 4 cases", "Chicken coop needed · 4 tiles");
         if (need.Cibles > Count(Room.Yard))
-            return need.Cibles == 2 ? "Deux cibles requises" : "Entraînement requis · 4 cases";
+            return need.Cibles == 2 ? Tr("Deux cibles requises", "Two targets needed") : Tr("Entraînement requis · 4 cases", "Training yard needed · 4 tiles");
         if (need.Forges > Count(Room.Forge))
-            return "Atelier requis · 4 cases";
+            return Tr("Atelier requis · 4 cases", "Workshop needed · 4 tiles");
         if (need.Livres > Count(Room.Archive))
-            return "Bibliothèque requise · 4 cases";
+            return Tr("Bibliothèque requise · 4 cases", "Library needed · 4 tiles");
         if (Exit() < 0)
-            return "Sortie du puits bloquée";
+            return Tr("Sortie du puits bloquée", "Well exit blocked");
         return "";
     }
     public Role? NextResident()
@@ -44,7 +44,7 @@ public sealed partial class Mine
         u.Act = Act.Return;
         u.Bed = u.Bed2 = -1;
         Rehouse();
-        Say($"{Data(u).Nom} rejoint le puits", u.Pos);
+        Say((English ? $"{Data(u).Name} returns to the well" : $"{Data(u).Name} rejoint le puits"), u.Pos);
     }
     void Breeding()
     {
@@ -60,7 +60,7 @@ public sealed partial class Mine
                 u.Wait = S.Time + 16;
                 S.NextGuest = S.Time + R.Arrivée * Hz;
                 Emit(Fx.Arrival, p, Centre, 17);
-                Say($"Arrivée · {Data(u).Nom}", p);
+                Say((English ? $"New recruit · {Data(u).Name}" : $"Arrivée · {Data(u).Name}"), p);
             }
             else if (Exit() >= 0)
                 S.NextGuest = S.Time + R.Arrivée * Hz;
@@ -96,24 +96,24 @@ public sealed partial class Mine
     public string Condition(Unit u)
     {
         if (u.Leaving)
-            return "Retour au puits";
+            return Tr("Retour au puits", "Returning to the well");
         if (u.Bed < 0 && u.Resident)
-            return "Lit manquant ou inaccessible";
+            return Tr("Lit manquant ou inaccessible", "No reachable bed");
         if (u.Hunger >= R.Repas * Hz && u.Bird == 0)
         {
             if (S.Birds.Count == 0)
-                return "Plus de ration · agrandir le poulailler";
+                return Tr("Plus de ration · agrandir le poulailler", "Out of food · expand the coop");
             if (S.Birds.All(b => b.Who != 0))
-                return "Toutes les poules sont réservées";
-            return "Accès au nid bloqué";
+                return Tr("Toutes les poules sont réservées", "All chickens claimed");
+            return Tr("Accès au nid bloqué", "Nest unreachable");
         }
         if (u.Debt > 0)
-            return $"Paie en retard · {u.Debt} rubis";
+            return (English ? $"Unpaid wages · {u.Debt} rupees" : $"Paie en retard · {u.Debt} rubis");
         if (u.Tired >= 900)
-            return "Fatigue · rejoindre le lit";
+            return Tr("Fatigue · rejoindre le lit", "Tired · needs sleep");
         if (u.Hp < Data(u).Vie / 3)
-            return "Blessure grave";
-        return "Moral stable";
+            return Tr("Blessure grave", "Badly wounded");
+        return Tr("Moral stable", "Steady morale");
     }
     void Needs(Unit u)
     {
@@ -139,7 +139,7 @@ public sealed partial class Mine
             u.Mood = Math.Clamp(u.Mood + (discontent > 0 ? -discontent : 1), 0, 100);
         if (u.Mood < 60 && !u.Warned)
         {
-            Say(Data(u).Nom + " · " + Condition(u), u.Pos, true);
+            Say(Data(u).Name + " · " + Condition(u), u.Pos, true);
             u.Warned = true;
         }
         else if (u.Mood > 75)
@@ -172,7 +172,7 @@ public sealed partial class Mine
         if (!Go(u, prey.Pos))
         {
             Release(u);
-            Say("Accès au nid bloqué", prey.Pos, true);
+            Say(Tr("Accès au nid bloqué", "Nest unreachable"), prey.Pos, true);
             return false;
         }
         if (u.Pos == prey.Pos && CanMove(u) && ++u.Busy >= 24)
@@ -282,7 +282,7 @@ public sealed partial class Mine
                 if (S.Research % (R.Recherche * Hz) == 0)
                 {
                     Emit(Fx.Magic, u.Pos, u.Pos, 18);
-                    Say(SlowSeal ? "Sceau de lenteur découvert" : "Détection à distance acquise", u.Pos);
+                    Say(SlowSeal ? Tr("Sceau de lenteur découvert", "Slowing seal unlocked") : Tr("Détection à distance acquise", "Long-range detection unlocked"), u.Pos);
                 }
             }
             return;

@@ -42,14 +42,15 @@ public sealed partial class Mine
     public bool Alert => S.WaveOn || S.Lanes.Length > 0;
     public bool Full => S.Gold >= Capacity || Count(Room.Treasury) == 0;
     public Action<string> Trace;
-    public Mine(Rules rules, string[] map, Colony state = null)
+    public Wave[] Waves => R.Campaign(S.Realm);
+    public Mine(Rules rules, string[] map, Colony state = null, Realm realm = Realm.Valbois)
     {
         R = rules;
-        S = state ?? new Colony();
+        S = state ?? new Colony { Realm = realm };
         if (state == null)
         {
             if (map.Length != N || map.Any(row => row.Length != N))
-                throw new InvalidDataException("Carte 32 × 32 attendue");
+                throw new InvalidDataException(Tr("Carte 32 × 32 attendue", "Expected a 32 × 32 map"));
             for (int p = 0; p < Size; p++)
             {
                 char ch = map[Y(p)][X(p)];
@@ -59,10 +60,11 @@ public sealed partial class Mine
                     {
                         '~' => Ground.Soil,
                         '#' => Ground.Stone,
+                        '^' => Ground.Lava,
                         'O' => Ground.Well,
                         '1' or '2' or '3' or '+' => Ground.Ore,
                         '_' or '$' or '.' or 'A' or 'B' or 'C' => Ground.Floor,
-                        _ => throw new InvalidDataException($"Symbole {ch}")
+                        _ => throw new InvalidDataException((English ? $"Symbol {ch}" : $"Symbole {ch}"))
                     },
                     Owned = ch is '$' or '_',
                     Room = ch == '$' ? Room.Treasury : Room.None,
@@ -73,15 +75,17 @@ public sealed partial class Mine
             }
             S.Gold = R.Départ;
             S.Well = R.Puits;
-            S.NextWave = R.Vagues[0].À * Hz;
+            S.NextWave = Waves[0].À * Hz;
             S.NextGuest = R.Arrivée * Hz;
             foreach (int p in new[] { At(15, 14), At(10, 15), At(18, 18), At(13, 17) })
                 Spawn(Role.Miner, p);
             S.People[0].Goal = At(17, 14);
             S.People[1].Goal = At(9, 14);
         }
-        if (S.Version != 1 || C.Length != Size || C.Any(c => c == null) || S.Gates.Any(p => !Valid(p)))
-            throw new InvalidDataException("Partie incompatible");
+        if (S.Version != 1 || !Enum.IsDefined(S.Realm) || C is not { Length: Size } || C.Any(c => c == null) ||
+            S.Gates is not { Length: 3 } || S.Gates.Any(p => !Valid(p) || C[p].Land != Ground.Floor) ||
+            S.Sound is not { Length: 3 } || S.Wave < 0 || S.Wave > Waves.Length)
+            throw new InvalidDataException(Tr("Partie incompatible", "Incompatible save"));
         foreach (var u in S.People)
             AtCell[u.Pos] = u;
         Rebuild();
@@ -89,7 +93,7 @@ public sealed partial class Mine
     public Unit Spawn(Role role, int pos)
     {
         if (!Valid(pos) || AtCell[pos] != null || !C[pos].Pass)
-            throw new InvalidOperationException("Sortie occupée");
+            throw new InvalidOperationException(Tr("Sortie occupée", "Exit blocked"));
         var a = new Unit
         {
             Id = S.NextId++,
@@ -270,6 +274,7 @@ public sealed partial class Mine
         S.Time++;
         S.Events.RemoveAll(e => S.Time - e.Born >= e.Life);
         S.Notices.RemoveAll(n => n.Until <= S.Time);
+        ResolvePower();
         Breeding();
         Siege();
         Devices();
@@ -291,12 +296,12 @@ public sealed partial class Mine
         {
             bool full = (Full || Piles.Any(p => C[p].Gems?.All(g => g > Capacity - S.Gold) == true)) && (S.Loose + S.Transit) > 0;
             if (full && !S.Full)
-                Say("Trésorerie pleine", Piles.FirstOrDefault(Centre), true, 10);
+                Say(Tr("Trésorerie pleine", "Treasury full"), Piles.FirstOrDefault(Centre), true, 10);
             S.Full = full;
         }
         if (S.Well <= 0)
             S.End = Result.Lost;
-        else if (S.HeroDead && S.Wave == R.Vagues.Length && !S.WaveOn)
+        else if (S.HeroDead && S.Wave == Waves.Length && !S.WaveOn)
             S.End = Result.Won;
     }
 }

@@ -64,7 +64,7 @@ def perf(label, package, previous=None):
 def start():
     p = argparse.ArgumentParser()
     p.add_argument("prefix")
-    p.add_argument("--pack", default=ROOT / ".triforge/Packages/ValboisDungeon-1.0.0.tfmod", type=Path)
+    p.add_argument("--pack", default=ROOT / ".triforge/Packages/ValboisDungeon-1.1.0.tfmod", type=Path)
     p.add_argument("--only", choices=["saves", "controls", "siege", "timing"])
     a = p.parse_args()
     prefix = a.prefix + "_"
@@ -168,7 +168,7 @@ def start():
         assert victory["Extracted"] == victory["Deposited"] == 1030 and victory["Manufactured"] == 7
         trace = log(prefix + "win")
         assert trace.count("arrivée Hero #") == 1 and trace.count("arrivée ") == 31
-        assert all(s + " Assaut" in trace for s in ("03:15", "07:15", "11:15", "15:15"))
+        assert all(s + " Wave" in trace for s in ("03:15", "07:15", "11:15", "15:15"))
         restart = Play()
         restart.campaign()
         saved = restart.play(prefix + "break", pack=package, end=restart.start + 960 * 30 - 9)
@@ -209,7 +209,7 @@ def start():
             resumeFinal=True,
             tickSaved=saved["Time"],
             stillQueued=len(saved["Queue"]),
-            lanes=re.findall(r"\d\d:\d\d Assaut \d · (.+?) \(", trace),
+            lanes=re.findall(r"\d\d:\d\d Wave \d · (.+?) \(", trace),
         )
         save()
     if not a.only or a.only == "timing":

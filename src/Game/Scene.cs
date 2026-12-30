@@ -24,6 +24,7 @@ public sealed partial class Scene
             Array.Fill(img.Bits, RGB(0x110e1c));
         for (int y = Math.Max(oy, 0); y < Math.Min(512, img.H + oy); y++)
             Array.Copy(ground.Bits, y * 512 + x0, img.Bits, (y - oy) * img.W + x0 - ox, x1 - x0);
+        Embers();
         int wx = SX(Centre), wy = SY(Centre);
         foreach (int p in veins)
         {
@@ -128,8 +129,12 @@ public sealed partial class Scene
             Motes(wx, wy);
         if (mine.Debug)
             Diagnostic();
+        if (mine.S.Pending is { Lane: not 1 } cast)
+            PowerTarget(cast.Target, cast.Lane);
         if (Valid(cursor))
         {
+            if (Mine.PowerLane(tool) >= 0)
+                PowerTarget(cursor, Mine.PowerLane(tool));
             int x = SX(cursor), y = SY(cursor);
             if (Valid(anchor))
                 foreach (var (p, chk) in mine.Preview(anchor, cursor, tool))

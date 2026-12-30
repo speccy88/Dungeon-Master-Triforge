@@ -29,7 +29,7 @@ public sealed partial class Mine
         a.Act = Act.Emerge;
         a.Wait = S.Time + 12;
         Emit(Fx.Arrival, p);
-        Say("Un lutin remonte", p);
+        Say(Tr("Un lutin remonte", "An imp emerges"), p);
     }
     void Workforce()
     {
@@ -44,7 +44,7 @@ public sealed partial class Mine
                 var a = S.People.Last(a => a.Worker);
                 a.Role = Role.Courier;
                 a.Hp = Math.Min(Data(a).Vie, a.Hp);
-                Say("Trésorerie agrandie · porteur rapide", a.Pos);
+                Say(Tr("Trésorerie agrandie · porteur rapide", "Treasury upgrade · Swift courier"), a.Pos);
             }
         }
         else if (S.Money < R.Lutin && !S.Rescued)
@@ -56,7 +56,7 @@ public sealed partial class Mine
                 Spawn(Role.Miner, p);
                 S.Rescued = true;
                 S.Rescue = 0;
-                Say("Dernier secours du puits", p);
+                Say(Tr("Dernier secours du puits", "Last imp to the rescue"), p);
             }
         }
         else
@@ -72,7 +72,7 @@ public sealed partial class Mine
             var j = C[p].Job;
             if (j == null || j.Owner != 0 || j.Factory && !j.Made)
                 continue;
-            if (j.What is not (Tool.Dig or Tool.Wall or Tool.Fix) && !Linked[p])
+            if (j.What is not (Tool.Dig or Tool.Wall or Tool.Fix or Tool.Bridge) && !Linked[p])
                 continue;
             int end = GoalFor(p, j);
             if (end < 0)
@@ -232,20 +232,22 @@ public sealed partial class Mine
             Tool.Dig => t.Land == Ground.Ore ? 26 : 13,
             Tool.Claim => 4,
             Tool.Wall => 18,
+            Tool.Bridge => 20,
             _ => 8
         };
         if (j.Factory)
             time = 5;
-        a.Busy++;
+        int work = Haste ? 2 : 1;
+        a.Busy += work;
         a.Swing = S.Time + 3;
         if (a.Act == Act.Dig)
         {
-            a.Busy = ++j.Work;
+            a.Busy = j.Work += work;
             t.Cracks = Math.Min(3, a.Busy * 4 / time);
-            if (a.Busy % 4 == 1)
+            if ((a.Busy - 1) % 4 < work)
                 Emit(Fx.Dust, q, a.Pos);
         }
-        else if (a.Busy % 4 == 1)
+        else if ((a.Busy - 1) % 4 < work)
             Emit(Fx.Sparks, q);
         if (a.Busy >= time)
             Finish(a);
@@ -261,7 +263,7 @@ public sealed partial class Mine
             a.Bag.Clear();
             Release(a);
             if (p < 0)
-                Say("Accès au trésor bloqué", a.Pos, true);
+                Say(Tr("Accès au trésor bloqué", "Treasury unreachable"), a.Pos, true);
             return;
         }
         if (a.Pos != p)

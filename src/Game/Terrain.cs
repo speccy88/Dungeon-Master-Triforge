@@ -26,10 +26,19 @@ public sealed partial class Scene(Recipes recipes)
         props.Clear();
         veins.Clear();
         lights.Clear();
+        molten.Clear();
+        spans.Clear();
         for (int p = 0; p < Size; p++)
         {
             int x = X(p) * 16, y = Y(p) * 16, n = Noise(X(p), Y(p));
             var c = mine.C[p];
+            if (c.Land == Ground.Lava)
+            {
+                LavaTile(p, x, y);
+                continue;
+            }
+            if (c.Bridge)
+                spans.Add(p);
             bool open = Open(p);
             bool up = Open(Next(p, 0)), right = Open(Next(p, 1)), down = Open(Next(p, 2)), left = Open(Next(p, 3));
             bool cliff = !open && (down || left || right || up);
@@ -148,7 +157,7 @@ public sealed partial class Scene(Recipes recipes)
             }
             if (c.Device != Device.None)
                 props.Add(p);
-            if (!up && left && right && (n < 75 || p == At(12, 12) || p == At(22, 15)) && c.Room == Room.None && c.Device == Device.None && Distance(p, Centre) > 5 &&
+            if (p >= N && !c.Bridge && !up && left && right && (n < 75 || p == At(12, 12) || p == At(22, 15)) && c.Room == Room.None && c.Device == Device.None && Distance(p, Centre) > 5 &&
                mine.C[p - 32].Land != Ground.Ore)
                 lights.Add(p);
             if (!c.Owned && c.Land == Ground.Floor && n < 128)
@@ -160,6 +169,8 @@ public sealed partial class Scene(Recipes recipes)
         }
         Masonry();
         Stairway();
+        foreach (int p in spans)
+            BridgeTile(p);
         for (int i = 0; i < 3; i++)
         {
             int p = mine.S.Gates[i], x = X(p) * 16, y = Y(p) * 16;

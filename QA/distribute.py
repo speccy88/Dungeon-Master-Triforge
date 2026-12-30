@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from profile import PACKAGE, VERSION, verify
 
 DIST = ROOT / "dist"
-APP = DIST / "Dungeon Master.app"
+APP = DIST / VERSION / "Dungeon Master.app"
 PLAYER = DIST / f"Dungeon-Master-macOS-{VERSION}.zip"
 SOURCE = DIST / f"Dungeon-Master-sources-{VERSION}.zip"
 
@@ -107,6 +107,7 @@ def sources():
         "Shaders/Triforge.fxh",
         "Play-Dungeon-Master.command",
         "README.md",
+        "README.fr.md",
         "TESTS.md",
         "Properties/PublishProfiles/Triforge.pubxml",
         "Package/README.md",
@@ -114,6 +115,7 @@ def sources():
         "Package/icon.png",
         "Package/package.json",
         "Content/valbois.map",
+        "Content/rift.map",
         "Content/recettes.json",
         "Content/equilibre.json",
         "docs/Ouverture.svg",
@@ -142,6 +144,6 @@ if __name__ == "__main__":
     if options.only != "mac":
         sources()
     if not options.only:
-        with (DIST / "SHA256SUMS.txt").open("w") as sums:
+        with (DIST / f"SHA256SUMS-{VERSION}.txt").open("w") as sums:
             for file in (DIST / PACKAGE, PLAYER, SOURCE):
                 print(sha(file), file.name, sep="  ", file=sums)

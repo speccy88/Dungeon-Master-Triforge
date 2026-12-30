@@ -3,10 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name="Dungeon Master.app"
-archive="Dungeon-Master-1.0.0.tfmod"
-mkdir -p .triforge dist
-if [ -e "dist/$name" ]; then
-    echo "Le lanceur existe déjà. Déplacez-le avant de le reconstruire." >&2
+version="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" scripts/Info.plist)"
+archive="Dungeon-Master-$version.tfmod"
+dest="dist/$version"
+mkdir -p .triforge "$dest"
+if [ -e "$dest/$name" ]; then
+    echo "A launcher already exists in $dest. Move it before rebuilding." >&2
     exit 1
 fi
 python3 -I -B - <<'PY'
@@ -33,4 +35,4 @@ xcrun swiftc -O -target arm64-apple-macosx13.0 -module-cache-path "$PWD/.triforg
 plutil -lint "$app/Info.plist"
 codesign --force --sign - "$stage/$name"
 codesign --verify --strict --verbose=2 "$stage/$name"
-mv "$stage/$name" dist/
+mv "$stage/$name" "$dest/"

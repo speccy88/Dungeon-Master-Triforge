@@ -3,9 +3,13 @@ using System.Text.Json.Serialization;
 
 namespace ValboisDungeon.Core;
 
+public enum Realm
+{
+    Valbois, Rift
+}
 public enum Ground
 {
-    Floor, Soil, Ore, Stone, Well
+    Floor, Soil, Ore, Stone, Well, Lava
 }
 public enum Room
 {
@@ -17,7 +21,7 @@ public enum Device
 }
 public enum Tool
 {
-    Dig, Treasury, Dorm, Coop, Yard, Forge, Archive, Wall, Door, Spikes, Turret, Seal, Fix, Rally, Inspect, Priority, Cancel, Sell, Claim
+    Dig, Treasury, Dorm, Coop, Yard, Forge, Archive, Wall, Door, Spikes, Turret, Seal, Fix, Rally, Inspect, Priority, Cancel, Sell, Claim, Bridge, Cinder, Mend
 }
 public enum Role
 {
@@ -33,12 +37,13 @@ public enum Result
 }
 public enum Fx
 {
-    Dust, Sparks, Feathers, Blow, Arrow, Magic, Shock, Coin, Arrival, Warning, Wood, Fire
+    Dust, Sparks, Feathers, Blow, Arrow, Magic, Shock, Coin, Arrival, Warning, Wood, Fire, Rune, Ripple
 }
 
 public sealed class Stats
 {
-    public string Nom = "";
+    public string Nom = "", EnglishName = "";
+    public string Name => English && EnglishName != "" ? EnglishName : Nom;
     public int Vie, Pas, Dégâts, Délai = 10, Portée = 1, Lits, Limite, Nids, Cibles, Forges, Livres, Dortoir, Trésors, Charges;
 }
 
@@ -57,7 +62,14 @@ public sealed class Rules
     public Dictionary<Room, int> Surfaces;
     public Dictionary<Role, Stats> Unités;
     public Dictionary<Device, Stats> Dispositifs;
-    public Wave[] Vagues;
+    public Wave[] Vagues, VaguesFaille;
+    public Wave[] Campaign(Realm realm) => realm == Realm.Rift ? VaguesFaille : Vagues;
+    static bool CampaignValid(Wave[] waves) =>
+        waves is { Length: > 0 } && waves.All(w => w is { Groupes: >= 1 and <= 3, Rangs.Length: > 0 } &&
+            w.Rangs.Length >= w.Groupes && w.Rangs.All(r => r >= Role.Foot)) &&
+        waves.SelectMany(w => w.Rangs).Count(r => r == Role.Hero) == 1 &&
+        waves[^1].Rangs.Contains(Role.Hero) &&
+        waves.Select(w => w.À).SequenceEqual(waves.Select(w => w.À).Distinct().Order());
     public static readonly JsonSerializerOptions Json = new()
     {
         IncludeFields = true,
@@ -68,10 +80,9 @@ public sealed class Rules
     {
         var data = JsonSerializer.Deserialize<Rules>(File.ReadAllText(Path.Combine(content, "equilibre.json")), Json);
         if (data == null || data.Puits <= 0 || data.Portage < 20 || data.Arrivée <= 0 ||
-            data.Vagues.Length == 0 || data.Vagues.SelectMany(w => w.Rangs).Count(r => r == Role.Hero) != 1 ||
-            !data.Vagues[^1].Rangs.Contains(Role.Hero) ||
+            !CampaignValid(data.Vagues) || !CampaignValid(data.VaguesFaille) || data.Prix.GetValueOrDefault(Tool.Bridge) <= 0 ||
             data.Filon.Concat(data.FilonRiche).Any(v => v is not (1 or 5 or 20)))
-            throw new InvalidDataException("Équilibre incompatible");
+            throw new InvalidDataException(Tr("Équilibre incompatible", "Incompatible rules"));
         return data;
     }
 }
@@ -90,7 +101,7 @@ public sealed class Order
 public sealed class Cell
 {
     public Ground Land;
-    public bool Owned;
+    public bool Owned, Bridge;
     public int Vein = -1;
     public Room Room;
     public Device Device;
@@ -131,6 +142,10 @@ public sealed record Pulse(Fx Kind, int Pos, int Target, int Born, int Life, int
 public sealed record Notice(string Text, int Pos, int Until, bool Warning);
 public sealed class Colony
 {
+    public Realm Realm;
+    public int Bridges, NextPower, HasteUntil, Casts;
+    public Invocation Pending;
+    public int[] Fronts = [];
     public int Version = 1, Time, Well, Gold, Extracted, Deposited, Spent, Refunded, Hit, FriendlyLost, HumanLost;
     public Cell[] Grid = new Cell[1024];
     public int[] Gates = [-1, -1, -1], Sound = new int[3], Rally = [-1, -1];
@@ -187,7 +202,7 @@ public static class Grid
             for (int x = Math.Min(X(from), X(to)); x <= Math.Max(X(from), X(to)); x++)
                 yield return At(x, y);
     }
-    public static string Lane(int i) => i switch { 0 => "A · Ouest", 1 => "B · Nord", 2 => "C · Est", _ => "?" };
+    public static string Lane(int i) => i switch { 0 => Tr("A · Ouest", "A · West"), 1 => Tr("B · Nord", "B · North"), 2 => Tr("C · Est", "C · East"), _ => "?" };
     public static string Clock(int tick) => $"{Math.Max(0, tick) / 600:00}:{Math.Max(0, tick) / 10 % 60:00}";
-    public static string Direction(int d) => d switch { 0 => "Nord", 1 => "Est", 2 => "Sud", _ => "Ouest" };
+    public static string Direction(int d) => d switch { 0 => Tr("Nord", "North"), 1 => Tr("Est", "East"), 2 => Tr("Sud", "South"), _ => Tr("Ouest", "West") };
 }

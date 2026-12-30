@@ -228,6 +228,11 @@ public sealed partial class Scene
         int x = SX(e.Pos), y = SY(e.Pos), tx = SX(e.Target), ty = SY(e.Target);
         int age = tick - e.Born * 6;
         float t = Math.Clamp(age / (6f * e.Life), 0, 1);
+        if (e.Kind is Fx.Rune or Fx.Ripple)
+        {
+            PowerBurst(e, x, y, t);
+            return;
+        }
         if (e.Kind is Fx.Magic or Fx.Arrow or Fx.Blow)
         {
             int a = (int)(x + (tx - x) * t), b = (int)(y + (ty - y) * t) - 8;

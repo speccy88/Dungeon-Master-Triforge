@@ -15,7 +15,7 @@ public sealed partial class Mine
     {
         int planned = 0, sold = 0;
         bool well = false;
-        foreach (int p in Box(what is Tool.Inspect or Tool.Rally ? to : from, to))
+        foreach (int p in Box(what is Tool.Inspect or Tool.Rally or Tool.Cinder or Tool.Mend ? to : from, to))
         {
             var check = Check(p, what, planned, sold, well);
             if (check.Ok)
@@ -33,89 +33,106 @@ public sealed partial class Mine
     {
         OrderCheck No(string reason) => new(false, reason);
         if (!Valid(p) || S.End != Result.Running)
-            return No("Hors de la mine");
+            return No(Tr("Hors de la mine", "Outside the dungeon"));
+        if (PowerLane(what) >= 0)
+            return CheckPower(PowerLane(what), p);
         Cell t = C[p];
         if (what == Tool.Inspect)
-            return new(true, "Examiner");
+            return new(true, Tr("Examiner", "Inspect"));
         if (what == Tool.Rally)
-            return Linked[p] ? new(true, "Rallier la garde") : No("Accès bloqué");
+            return Linked[p] ? new(true, Tr("Rallier la garde", "Rally the guards")) : No(Tr("Accès bloqué", "Path blocked"));
         if (what == Tool.Priority)
-            return t.Job != null ? new(true, t.Job.Urgent ? "Priorité normale" : "Travail urgent") : No("Aucun chantier");
+            return t.Job != null ? new(true, t.Job.Urgent ? Tr("Priorité normale", "Normal priority") : Tr("Travail urgent", "Urgent job")) : No(Tr("Aucun chantier", "No active job"));
         if (what == Tool.Cancel)
-            return t.Job != null ? new(true, "Annuler le chantier") : No("Aucun chantier");
+            return t.Job != null ? new(true, Tr("Annuler le chantier", "Cancel job")) : No(Tr("Aucun chantier", "No active job"));
         if (t.Job != null)
-            return No("Travail déjà prévu");
+            return No(Tr("Travail déjà prévu", "Already planned"));
+        if (what == Tool.Bridge)
+        {
+            if (t.Land != Ground.Lava)
+                return No(Tr("Un pont enjambe la lave", "Build a bridge over lava"));
+            int stone = Cost(Tool.Bridge);
+            return S.Money - planned >= stone
+                ? new(true, Tr("Passage permanent · deux sens", "Permanent two-way crossing"), stone)
+                : No(Tr("Rubis insuffisants", "Not enough rupees"));
+        }
+        if (t.Land == Ground.Lava)
+            return No(Tr("Lave · construire un pont [8]", "Lava · build a bridge [8]"));
+        if (t.Bridge && RoomFor(what) != Room.None)
+            return No(Tr("Pont trop étroit pour une salle", "Too narrow for a room"));
         if (what == Tool.Sell)
         {
             if (t.Room == Room.None && t.Device == Device.None)
-                return No("Rien à vendre");
+                return No(Tr("Rien à vendre", "Nothing to sell"));
             if (t.Room == Room.Treasury)
             {
                 int next = Capacity - (sold + 1) * R.Trésor;
                 if (next <= 0)
-                    return No("Conservez un dépôt");
+                    return No(Tr("Conservez un dépôt", "Keep one vault tile"));
                 if (next < S.Reserved)
-                    return No("Fonds déjà engagés");
+                    return No(Tr("Fonds déjà engagés", "Funds already reserved"));
             }
-            return new(true, "Vendre", -Cost(t.Room != Room.None ? (Tool)t.Room : (Tool)((int)t.Device + (int)Tool.Wall - 1)) / 2);
+            return new(true, Tr("Vendre", "Sell"), -Cost(t.Room != Room.None ? (Tool)t.Room : (Tool)((int)t.Device + (int)Tool.Wall - 1)) / 2);
         }
         if (what == Tool.Fix)
         {
             if (t.Land == Ground.Well)
             {
                 if (S.Well >= R.Puits)
-                    return No("Puits intact");
+                    return No(Tr("Puits intact", "Well intact"));
                 if (well || WorkSites.Any(q => C[q].Land == Ground.Well))
-                    return No("Réparation du puits prévue");
+                    return No(Tr("Réparation du puits prévue", "Well repair scheduled"));
             }
             else if (t.Device == Device.None || t.Hp >= R.Dispositifs[t.Device].Vie)
-                return No("Aucune réparation");
+                return No(Tr("Aucune réparation", "No repairs needed"));
         }
         else
         {
             if (t.Land == Ground.Stone)
-                return No("Roc indestructible");
+                return No(Tr("Roc indestructible", "Solid bedrock"));
             if (t.Land == Ground.Well)
-                return No("Puits des profondeurs");
+                return No(Tr("Puits des profondeurs", "The Deep Well"));
             if (what == Tool.Dig)
             {
                 if (t.Land == Ground.Floor)
-                    return !t.Owned && t.Pass ? new(true, "Revendiquer") : No("Déjà dégagé");
-                return new(true, t.Land == Ground.Soil ? "Terre meuble" : $"+{Value(t)} rubis" + (t.Vein < 0 ? " · sans bruit" : $"  /  +2 {Lane(t.Vein)}"));
+                    return !t.Owned && t.Pass ? new(true, Tr("Revendiquer", "Claim")) : No(Tr("Déjà dégagé", "Already cleared"));
+                return new(true, t.Land == Ground.Soil ? Tr("Terre meuble", "Soft earth") : (English ? $"+{Value(t)} rupees" : $"+{Value(t)} rubis") + (t.Vein < 0 ? Tr(" · sans bruit", " · silent") : $"  /  +2 {Lane(t.Vein)}"));
             }
             if (t.Land != Ground.Floor)
-                return No("Creuser d'abord");
+                return No(Tr("Creuser d'abord", "Dig here first"));
             if (what == Tool.Claim)
-                return !t.Owned ? new(true, "Revendiquer") : No("Déjà revendiqué");
+                return !t.Owned ? new(true, Tr("Revendiquer", "Claim")) : No(Tr("Déjà revendiqué", "Already claimed"));
             if (!t.Owned)
-                return No("Revendiquer avec la pioche");
+                return No(Tr("Revendiquer avec la pioche", "Claim with the pickaxe"));
             if (!Linked[p])
-                return No("Accès au puits bloqué");
+                return No(Tr("Accès au puits bloqué", "Path to well blocked"));
             if (S.Gates.Contains(p))
-                return No("Entrée de la surface");
+                return No(Tr("Entrée de la surface", "Surface entrance"));
             if (t.Room != Room.None || t.Device != Device.None)
-                return No("Emplacement occupé");
+                return No(Tr("Emplacement occupé", "Tile occupied"));
             if (what == Tool.Wall && Math.Max(Math.Abs(X(p) - 16), Math.Abs(Y(p) - 16)) == 2)
-                return No("Anneau du puits");
+                return No(Tr("Anneau du puits", "Well perimeter"));
             if (what == Tool.Wall && (t.Gems?.Count > 0 || WorkSites.Any(q => C[q].Job?.Box == p) || S.Birds.Any(b => b.Pos == p)))
-                return No("Objets au sol");
+                return No(Tr("Objets au sol", "Items on the ground"));
         }
         if (what is >= Tool.Door and <= Tool.Fix)
         {
             if (Count(Room.Forge) == 0)
-                return No("Atelier requis · 4 cases");
+                return No(Tr("Atelier requis · 4 cases", "Workshop needed · 4 tiles"));
             if (!S.People.Any(u => u.Role == Role.Smith && !u.Leaving))
-                return No("Atelier sans artisan");
+                return No(Tr("Atelier sans artisan", "No smith in the workshop"));
             if (what == Tool.Seal && !SlowSeal)
-                return No("Sceau non découvert");
+                return No(Tr("Sceau non découvert", "Research the seal first"));
         }
         int price = Cost(what);
         if (S.Money - planned < price)
-            return No("Rubis insuffisants");
-        return new(true, "Planifier", price);
+            return No(Tr("Rubis insuffisants", "Not enough rupees"));
+        return new(true, Tr("Planifier", "Plan"), price);
     }
     public OrderCheck OrderAt(int p, Tool what, int facing = 0)
     {
+        if (PowerLane(what) >= 0)
+            return Invoke(PowerLane(what), p);
         var chk = Check(p, what);
         if (!chk.Ok)
             return chk;
@@ -181,17 +198,17 @@ public sealed partial class Mine
             return false;
         if (!C[p].Locked && (AtCell[p] != null || S.Birds.Any(b => b.Pos == p)))
         {
-            Say("Seuil occupé", p, true);
+            Say(Tr("Seuil occupé", "Doorway occupied"), p, true);
             return false;
         }
         if (!C[p].Locked && Math.Max(Math.Abs(X(p) - 16), Math.Abs(Y(p) - 16)) == 2)
         {
-            Say("Anneau du puits · passage requis", p, true);
+            Say(Tr("Anneau du puits · passage requis", "Keep the well perimeter clear"), p, true);
             return false;
         }
         C[p].Locked = !C[p].Locked;
         Rebuild();
-        Say(C[p].Locked ? "Porte verrouillée" : "Porte ouverte aux habitants", p);
+        Say(C[p].Locked ? Tr("Porte verrouillée", "Door locked") : Tr("Porte ouverte aux habitants", "Allies can pass"), p);
         return true;
     }
     public bool Spend(int price)
@@ -228,6 +245,8 @@ public sealed partial class Mine
     public void BreakOre(int p)
     {
         var t = C[p];
+        if (t.Land is not (Ground.Ore or Ground.Soil))
+            return;
         if (t.Land == Ground.Ore)
         {
             int v = Value(t);
@@ -236,7 +255,7 @@ public sealed partial class Mine
             Spill(p, t.Vein < 0 ? R.Filon : R.FilonRiche);
             if (t.Vein >= 0)
                 S.Sound[t.Vein] += 2;
-            Say($"+{v} au sol" + (t.Vein >= 0 ? $" · {Lane(t.Vein)} +2" : ""), p);
+            Say((English ? $"+{v} rupees mined" : $"+{v} au sol") + (t.Vein >= 0 ? $" · {Lane(t.Vein)} +2" : ""), p);
         }
         t.Land = Ground.Floor;
         t.Owned = false;
@@ -267,9 +286,17 @@ public sealed partial class Mine
             return;
         }
         if (j.Factory && a.Crate != p)
-            throw new InvalidOperationException("Livraison sans caisse");
+            throw new InvalidOperationException(Tr("Livraison sans caisse", "Missing delivery crate"));
         if (j.What == Tool.Claim)
             t.Owned = true;
+        else if (j.What == Tool.Bridge)
+        {
+            t.Land = Ground.Floor;
+            t.Owned = t.Bridge = true;
+            S.Bridges++;
+            Emit(Fx.Sparks, p);
+            Say(Tr("Pont ouvert aux deux camps", "Bridge open to both sides"), p);
+        }
         else if (j.What == Tool.Fix)
         {
             if (t.Land == Ground.Well)

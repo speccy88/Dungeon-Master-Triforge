@@ -30,7 +30,7 @@ public sealed partial class ValboisDungeonMod
         if (++startFrames > 620)
         {
             direct = false;
-            Log("Choix manuel de l'emplacement");
+            Log(Tr("Choix manuel de l'emplacement", "Manual slot selection"));
             return;
         }
         if (Game.World.Module == GameModule.Intro)
@@ -69,7 +69,7 @@ public sealed partial class ValboisDungeonMod
         p.Pixels(320, 180, frontispiece.Bits, new(x, y, w, h));
         var g = new Brush(this, p);
         float cy = (y + 137 * factor) / g.Scale;
-        string prompt = direct ? "Le puits de Valbois" : $"{Binding(Buttons.Start)}     Choisir une partie";
+        string prompt = direct ? Tr("Valbois et la Faille ardente", "Valbois and Ember Rift") : (English ? $"{Binding(Buttons.Start)}     Choose a save slot" : $"{Binding(Buttons.Start)}     Choisir une partie");
         g.Text(prompt, g.W / 2, cy, g.W * .46f, 24, Cream, true);
         if (direct)
         {

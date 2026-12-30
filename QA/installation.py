@@ -17,7 +17,7 @@ class Installation(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.tf = Path(self.temp.name)
-        self.pf = self.tf / "Profiles/dungeon-master-test"
+        self.pf = self.tf / "Profiles/dungeon-master-1-1"
         self.package = root / "dist" / setup.PACKAGE
         self.mods = self.pf / "Mods"
         self.game = self.tf / "Triforge"
@@ -52,7 +52,7 @@ class Installation(unittest.TestCase):
         prior.mkdir()
         target = prior / "partie"
         target.write_bytes(b"existant")
-        with self.assertRaisesRegex(RuntimeError, "étranger"):
+        with self.assertRaisesRegex(RuntimeError, "unrelated"):
             setup.install()
         self.assertEqual(target.read_bytes(), b"existant")
         self.assertFalse(self.mods.exists())
@@ -70,7 +70,7 @@ class Installation(unittest.TestCase):
         folder = self.tf / "ailleurs"
         folder.mkdir()
         self.pf.symlink_to(folder, target_is_directory=True)
-        with self.assertRaisesRegex(RuntimeError, "étranger"):
+        with self.assertRaisesRegex(RuntimeError, "unrelated"):
             setup.install()
         self.assertEqual(list(folder.iterdir()), [])
 
@@ -86,13 +86,13 @@ class Installation(unittest.TestCase):
     def test_another_mod(self):
         self.fixture()
         (self.mods / "Etranger").mkdir()
-        with self.assertRaisesRegex(RuntimeError, "Autre mod"):
+        with self.assertRaisesRegex(RuntimeError, "Another mod"):
             setup.check(self.pf)
 
     def test_integrity(self):
         self.fixture()
         (self.mods / setup.ID / "Content/valbois.map").write_text("altération")
-        with self.assertRaisesRegex(RuntimeError, "changé"):
+        with self.assertRaisesRegex(RuntimeError, "changed"):
             setup.check(self.pf)
 
     def test_unexpected_data(self):
@@ -100,7 +100,7 @@ class Installation(unittest.TestCase):
         strange.write_bytes(self.package.read_bytes())
         with zipfile.ZipFile(strange, "a") as mod:
             mod.writestr("capture.png", b"test")
-        with self.assertRaisesRegex(RuntimeError, "inattendu"):
+        with self.assertRaisesRegex(RuntimeError, "Unexpected"):
             setup.verify(strange)
 
 

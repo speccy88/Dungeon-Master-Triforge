@@ -103,7 +103,7 @@ public sealed partial class ValboisDungeonMod
             if (action != null)
             {
                 owner.targets.Add((R(x, y, w, h), action));
-                active |= owner.panel != Panel.None && !owner.mouseActive && owner.focus == owner.targets.Count - 1;
+                active |= (owner.panel != Panel.None || owner.S.End != Core.Result.Running) && !owner.mouseActive && owner.focus == owner.targets.Count - 1;
             }
             return active;
         }

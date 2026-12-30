@@ -1,4 +1,5 @@
 {
-  "tags": ["gameplay", "stratégie", "gestion", "solo", "français"],
-  "changes": "Le puits de Valbois. Une mine de 32 × 32 cases, six salles, dix métiers et quatre vagues. Nécessite les ressources du joueur dans un profil séparé. Aide en jeu avec la touche H."
+  "website": "https://github.com/speccy88/Dungeon-Master-Triforge",
+  "tags": ["gameplay", "strategy", "management", "solo", "English", "français"],
+  "changes": "Ember Rift adds a second mine, lava bridges and a three-front finale. Try starter plans, forecast attacks at the war table and spend noise on three powers. Both colonies save independently. Press H for help, 9 for mines and 0 for strategy. English / français."
 }

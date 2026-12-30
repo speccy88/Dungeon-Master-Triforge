@@ -4,14 +4,9 @@ namespace ValboisDungeon.Core;
 
 public sealed partial class Mine
 {
-    public int[] Forecast(int count)
-    {
-        var ordered = Enumerable.Range(0, 3).OrderByDescending(OpenGate).ThenByDescending(i => S.Sound[i]).ThenBy(i => i);
-        return ordered.Take(count).ToArray();
-    }
     public bool CallWave()
     {
-        if (S.End != Result.Running || S.Wave >= R.Vagues.Length || S.WaveOn)
+        if (S.End != Result.Running || S.Wave >= Waves.Length || S.WaveOn)
             return false;
         S.NextWave = Math.Min(S.Time + R.Appel * Hz, S.NextWave);
         Warn();
@@ -21,25 +16,26 @@ public sealed partial class Mine
     {
         if (S.Lanes.Length > 0)
             return;
-        S.Lanes = Forecast(R.Vagues[S.Wave].Groupes);
+        S.Lanes = Forecast(Waves[S.Wave].Groupes);
         foreach (int g in S.Lanes)
             Emit(Fx.Warning, S.Gates[g], S.Gates[g], 24);
-        Say($"Assaut {S.Wave + 1} · " + string.Join(" + ", S.Lanes.Select(Lane)), S.Gates[S.Lanes[0]], true, 9);
+        Say((English ? $"Wave {S.Wave + 1} · " : $"Assaut {S.Wave + 1} · ") + string.Join(" + ", S.Lanes.Select(Lane)), S.Gates[S.Lanes[0]], true, 9);
     }
     void Siege()
     {
-        if (S.Wave < R.Vagues.Length && S.Time >= S.NextWave - R.Préavis * Hz)
+        if (S.Wave < Waves.Length && S.Time >= S.NextWave - R.Préavis * Hz)
         {
             Warn();
             if (S.Time >= S.NextWave)
             {
-                var wave = R.Vagues[S.Wave];
+                var wave = Waves[S.Wave];
                 foreach (int i in S.Lanes)
                     S.Sound[i] /= 2;
                 for (int k = 0; k < wave.Rangs.Length; k++)
                     S.Queue.Add(new(wave.Rangs[k], S.Lanes[k % S.Lanes.Length], S.Time + 7 * (k / S.Lanes.Length)));
                 S.Wave++;
-                S.NextWave = S.Wave >= R.Vagues.Length ? int.MaxValue : S.Time + Hz * (R.Vagues[S.Wave].À - wave.À);
+                S.NextWave = S.Wave >= Waves.Length ? int.MaxValue : S.Time + Hz * (Waves[S.Wave].À - wave.À);
+                S.Fronts = S.Lanes;
                 S.Lanes = [];
             }
         }
@@ -54,14 +50,14 @@ public sealed partial class Mine
             if (entry.Role == Role.Hero)
             {
                 if (S.HeroArrived)
-                    throw new InvalidDataException("Champion en double");
+                    throw new InvalidDataException(Tr("Champion en double", "Duplicate champion"));
                 S.HeroArrived = true;
             }
             var a = Spawn(entry.Role, p);
             S.Queue.RemoveAt(i--);
             Trace?.Invoke($"arrivée {a.Role} #{a.Id} par {entry.Lane} à {S.Time}");
             if (a.Role == Role.Hero || Detection || S.People.Any(u => u.Role == Role.Scout && u.Alive))
-                Say(a.Role == Role.Hero ? "Le champion approche" : $"{Data(a).Nom} · {Lane(entry.Lane)}", p, true, 5);
+                Say(a.Role == Role.Hero ? Tr("Le champion approche", "The champion approaches") : $"{Data(a).Name} · {Lane(entry.Lane)}", p, true, 5);
         }
     }
     Unit Nearest(Unit a, int radius, bool line = true)
@@ -89,7 +85,7 @@ public sealed partial class Mine
         S.Recall = !S.Recall;
         foreach (var a in S.People.Where(u => u.Resident))
             a.Withdraw = S.Recall && a.Hp * 3 < Data(a).Vie;
-        Say(S.Recall ? "Les blessés se replient" : "Tenir la position", Centre);
+        Say(S.Recall ? Tr("Les blessés se replient", "Wounded guards fall back") : Tr("Tenir la position", "Hold position"), Centre);
     }
     public int RallyFor(Unit a)
     {
@@ -273,7 +269,7 @@ public sealed partial class Mine
             a.Cool = S.Time + Data(a).Délai;
             Emit(Fx.Blow, Next(a.Pos, a.Face));
             if (S.Time % 30 < 10 || S.Well <= 0)
-                Say("Le puits est attaqué", Centre, true);
+                Say(Tr("Le puits est attaqué", "The well is under attack"), Centre, true);
             return;
         }
         March(a);
@@ -336,7 +332,7 @@ public sealed partial class Mine
         var t = C[p];
         if (t.Cracks == 0)
         {
-            Say("Brèche en préparation", p, true);
+            Say(Tr("Brèche en préparation", "Breach imminent"), p, true);
             Emit(Fx.Warning, p, p, 12);
         }
         int amount = a.Role == Role.Sapper ? 28 : a.Role == Role.Hero ? 23 : Math.Max(5, Data(a).Dégâts);
@@ -353,7 +349,7 @@ public sealed partial class Mine
             t.Cracks = 0;
             t.Hp = 0;
             Rebuild();
-            Say("Rempart détruit", p, true);
+            Say(Tr("Rempart détruit", "Barricade destroyed"), p, true);
         }
     }
     void Attack(Unit a, Unit b)

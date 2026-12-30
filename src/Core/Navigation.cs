@@ -10,7 +10,7 @@ public sealed partial class Mine
     // Un balayage depuis le demandeur sert à comparer toutes les destinations du chantier.
     // Les obstacles détruisibles ne sont que des coûts de planification pour l'assaillant.
     // StepTo contrôle le prochain pas réel et exige la destruction complète de l'obstacle.
-    void Search(int start, Unit actor = null, bool breach = false, bool safe = false, int avoid = -1, bool emptyOnly = false)
+    void Search(int start, Unit actor = null, bool breach = false, bool safe = false, int avoid = -1, bool emptyOnly = false, bool staticRoute = false)
     {
         Array.Fill(dist, Infinity);
         open.Clear();
@@ -40,7 +40,7 @@ public sealed partial class Mine
                 }
                 if (t.Device == Device.Door && human)
                     cost += 25 + t.Hp / (safe ? 1 : 3);
-                if (actor != null && AtCell[q] is { } occ && occ != actor)
+                if (!staticRoute && actor != null && AtCell[q] is { } occ && occ != actor)
                 {
                     if (emptyOnly)
                         continue;
@@ -89,7 +89,7 @@ public sealed partial class Mine
     {
         if (j?.What == Tool.Fix && C[p].Land == Ground.Well)
             return Best(Ring);
-        if (j?.What is Tool.Dig or Tool.Wall or Tool.Fix)
+        if (j?.What is Tool.Dig or Tool.Wall or Tool.Fix or Tool.Bridge)
             return Near(p);
         return dist[p] < Infinity ? p : -1;
     }
@@ -112,14 +112,7 @@ public sealed partial class Mine
         Search(a);
         return dist[b] < Infinity;
     }
-    public bool OpenGate(int gate)
-    {
-        int start = S.Gates[gate];
-        if (!C[start].Pass)
-            return false;
-        Search(start);
-        return Best(Ring) >= 0;
-    }
+    public bool OpenGate(int gate) => Linked[S.Gates[gate]];
 
     // Supercouverture : une flèche ne passe pas entre deux coins en diagonale.
     public bool Visible(int a, int b)
@@ -155,14 +148,14 @@ public sealed partial class Mine
     void Move(Unit a, int p)
     {
         if (Distance(a.Pos, p) != 1 || AtCell[p] != null || !C[p].Pass || (a.Human && C[p].Solid))
-            throw new InvalidOperationException("Déplacement illégal");
+            throw new InvalidOperationException(Tr("Déplacement illégal", "Invalid move"));
         AtCell[a.Pos] = null;
         AtCell[p] = a;
         a.Face = Dir(a.Pos, p);
         a.Prev = a.Pos;
         a.Pos = p;
         a.Moved = S.Time;
-        a.Steps = Data(a).Pas + (a.Slow > S.Time ? 4 : 0) + (a.Mood < 25 ? 1 : 0);
+        a.Steps = (a.Worker && Haste ? (Data(a).Pas + 1) / 2 : Data(a).Pas) + (a.Slow > S.Time ? 4 : 0) + (a.Mood < 25 ? 1 : 0);
         a.LostTime = 0;
         a.Passing = false;
     }

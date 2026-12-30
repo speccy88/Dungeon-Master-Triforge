@@ -33,7 +33,7 @@ public sealed partial class ValboisDungeonMod
                 Fx.Arrow => SoundEffect.ArrowShoot,
                 Fx.Feathers => SoundEffect.WingFlap,
                 Fx.Blow => SoundEffect.Clank,
-                Fx.Shock => SoundEffect.Spin,
+                Fx.Shock or Fx.Ripple => SoundEffect.Spin,
                 Fx.Sparks when mine.C[pulse.Pos].Job == null => SoundEffect.Tink,
                 _ => effect
             };

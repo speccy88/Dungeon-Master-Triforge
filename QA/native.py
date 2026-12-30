@@ -32,6 +32,8 @@ def run(
     engine=None,
     source=None,
     virtual_audio=False,
+    resolution=None,
+    keep_settings=False,
 ):
     if not re.fullmatch("[A-Za-z0-9_-]+", name):
         raise ValueError(name)
@@ -51,6 +53,12 @@ def run(
     else:
         shutil.copytree((mods or BASE / "Mods") / "ValboisDungeon", pf / "Mods/ValboisDungeon")
     conf = json.loads((ROOT / "scripts/settings.json").read_text())
+    if keep_settings and previous:
+        path = Path("Mods/ValboisDungeon/settings.json")
+        shutil.copyfile(RUNS / previous / "profile" / path, pf / path)
+    if resolution:
+        assert re.fullmatch(r"[0-9]+x[0-9]+", resolution)
+        conf["display"].update(resolution=resolution, renderLines=int(resolution.split("x")[1]))
     env = os.environ.copy()
     if virtual_audio:
         conf["audio"]["enabled"] = True
@@ -147,6 +155,8 @@ if __name__ == "__main__":
     p.add_argument("--shots", default="980")
     for a in ["keys", "mouse", "pad", "previous", "pack"]:
         p.add_argument("--" + a)
+    p.add_argument("--resolution")
+    p.add_argument("--keep-settings", action="store_true")
     for a in ["title", "live"]:
         p.add_argument("--" + a, action="store_true")
     p.add_argument("--timeout", type=float, default=100)

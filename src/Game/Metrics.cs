@@ -35,7 +35,7 @@ public sealed partial class ValboisDungeonMod
         public string Summary()
         {
             if (interval.Count == 0)
-                return "DM_PERF · mesure trop courte";
+                return Tr("DM_PERF · mesure trop courte", "DM_PERF · sample too short");
             static double P95(List<double> a) => a.Count == 0 ? 0 : a.Order().ElementAt((int)((a.Count - 1) * .95));
             return FormattableString.Invariant($"DM_PERF ticks={first}-{final} frames={interval.Count} mean={interval.Average():F3} p95={P95(interval):F3} max={interval.Max():F3} fps={1000 / interval.Average():F2} draw={render.Average():F3} drawP95={P95(render):F3} sim={step.DefaultIfEmpty().Average():F3} simP95={P95(step):F3} minAgents={minimum} maxAgents={agents} humans={humans} birds={birds}");
         }

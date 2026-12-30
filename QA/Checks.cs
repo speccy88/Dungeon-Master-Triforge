@@ -140,7 +140,7 @@ partial class Checks
             {"rectangle",o.Rectangle},{"trésor",o.FullStorage},{"salles",o.Rooms},{"accès",o.Access},{"secours",o.Relief},
             {"sentinelle",o.Sentinel},{"repas",o.Race},{"sortie",o.BlockedWell},{"métiers",o.Specialists},{"caisses",o.Craft},
             {"bruit",o.Sound},{"brèche",o.Barricades},{"tir",o.Ranged},{"champion",o.LastWave},{"reprise",o.Replay},{"caméra",o.Projection},{"variantes",o.Variants},
-            {"croisement",o.Stalled},{"nids",o.CoopSplit},{"réservation",o.RingBlocked},{"vente",o.Sales},{"tactique",o.Tactics},{"stress",o.Stress}};
+            {"croisement",o.Stalled},{"nids",o.CoopSplit},{"réservation",o.RingBlocked},{"vente",o.Sales},{"tactique",o.Tactics},{"plans",o.Plans},{"pont",o.Crossing},{"pouvoirs",o.Strategy},{"faille",o.RiftCampaign},{"stress",o.Stress}};
         foreach (var (key, test) in tests)
         {
             if ((key is "variantes" or "stress" || args.Any(a => !a.StartsWith("--"))) && !args.Contains(key))

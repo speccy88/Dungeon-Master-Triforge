@@ -11,7 +11,7 @@ public sealed partial class ValboisDungeonMod
 {
     enum Panel
     {
-        None, Rooms, Defence, Well, Info, Help, Confirm, Shortcuts
+        None, Rooms, Defence, Well, Info, Help, Confirm, Shortcuts, Realms, War, Plans
     }
     Panel panel;
     Tool tool;
@@ -40,31 +40,41 @@ public sealed partial class ValboisDungeonMod
             commands[key] = ctl;
             if (report)
                 Log($"commande {key} = {ctl.KeyboardText} / {ctl.ControllerText}");
-            ctl.Pressed.Subscribe(() => { if (playing && Game.World.IsPlaying) action(); });
+            ctl.Pressed.Subscribe(() => { if (playing && Game.World.IsPlaying && (S.End == Result.Running || key == "cartes") &&
+                (!StrategyOpen || key is "cartes" or "guide" or "conseil")) action(); });
         }
         for (int i = 0; i < 7; i++)
         {
             var which = tools[i];
             KeyAction($"outil{i}", Label(which), Keys.D1 + i, () => Choose(which));
         }
-        KeyAction("inspection", "Inspecter", Keys.I, () => Choose(Tool.Inspect));
-        KeyAction("defense", "Défendre", Keys.F, () => Toggle(Panel.Defence));
-        KeyAction("ralliement", "Rallier", Keys.R, () => Choose(Tool.Rally));
-        KeyAction("priorite", "Priorité", Keys.U, () => Choose(Tool.Priority));
-        KeyAction("annuler", "Annuler un chantier", Keys.B, () => Choose(Tool.Cancel));
-        KeyAction("vendre", "Vendre", Keys.L, () => Choose(Tool.Sell));
-        KeyAction("puits", "Puits", Keys.W, () => Toggle(Panel.Well));
+        KeyAction("conseil", Tr("Conseil de guerre", "War table"), Keys.D0, () => Toggle(Panel.War));
+        KeyAction("cartes", Tr("Choisir une mine", "Choose a mine"), Keys.D9, () => Toggle(Panel.Realms));
+        KeyAction("pont", Label(Tool.Bridge), Keys.D8, () =>
+        {
+            if (S.Realm == Realm.Rift)
+                Choose(Tool.Bridge);
+            else
+                Says(Tr("Les ponts se construisent dans la Faille [9]", "Bridges are available in Ember Rift [9]"));
+        });
+        KeyAction("inspection", Tr("Inspecter", "Inspect"), Keys.I, () => Choose(Tool.Inspect));
+        KeyAction("defense", Tr("Défendre", "Defend"), Keys.F, () => Toggle(Panel.Defence));
+        KeyAction("ralliement", Tr("Rallier", "Rally"), Keys.R, () => Choose(Tool.Rally));
+        KeyAction("priorite", Tr("Priorité", "Priority"), Keys.U, () => Choose(Tool.Priority));
+        KeyAction("annuler", Tr("Annuler un chantier", "Cancel job"), Keys.B, () => Choose(Tool.Cancel));
+        KeyAction("vendre", Tr("Vendre", "Sell"), Keys.L, () => Choose(Tool.Sell));
+        KeyAction("puits", Tr("Puits", "Well"), Keys.W, () => Toggle(Panel.Well));
         KeyAction("guide", "Guide", Keys.H, () => Toggle(Panel.Help));
-        KeyAction("pause", "Pause tactique", Keys.Space, () => paused = !paused);
-        KeyAction("vitesse", "Vitesse", Keys.T, () => speed = 3 - speed);
-        KeyAction("vague", "Appeler l'assaut", Keys.N, () => mine.CallWave());
-        KeyAction("orienter", "Orienter", Keys.O, Rotate);
-        KeyAction("rapprocher", "Zoom avant", Keys.PageUp, () => Zoom(1), "R2");
-        KeyAction("eloigner", "Zoom arrière", Keys.PageDown, () => Zoom(-1), "L2");
-        KeyAction("recentrer", "Recentrer", Keys.Home, () => Focus(Centre));
-        KeyAction("sauver", "Sauvegarder", Keys.K, () => { Save(); Says("Partie sauvegardée"); });
-        KeyAction("diagnostic", "Diagnostic", Keys.G, () => mine.Debug = diagnose = !diagnose);
-        KeyAction("galerie", "Galerie du diagnostic", Keys.J, () => { if (diagnose || exhibit) exhibit = !exhibit; });
+        KeyAction("pause", Tr("Pause tactique", "Tactical pause"), Keys.Space, () => paused = !paused);
+        KeyAction("vitesse", Tr("Vitesse", "Speed"), Keys.T, () => speed = 3 - speed);
+        KeyAction("vague", Tr("Appeler l'assaut", "Call next wave"), Keys.N, () => mine.CallWave());
+        KeyAction("orienter", Tr("Orienter", "Rotate"), Keys.O, Rotate);
+        KeyAction("rapprocher", Tr("Zoom avant", "Zoom in"), Keys.PageUp, () => Zoom(1), "R2");
+        KeyAction("eloigner", Tr("Zoom arrière", "Zoom out"), Keys.PageDown, () => Zoom(-1), "L2");
+        KeyAction("recentrer", Tr("Recentrer", "Recenter"), Keys.Home, () => Focus(Centre));
+        KeyAction("sauver", Tr("Sauvegarder", "Save"), Keys.K, () => { Save(); Says(Tr("Partie sauvegardée", "Game saved")); });
+        KeyAction("diagnostic", Tr("Diagnostic", "Diagnostics"), Keys.G, () => mine.Debug = diagnose = !diagnose);
+        KeyAction("galerie", Tr("Galerie du diagnostic", "Debug gallery"), Keys.J, () => { if (diagnose || exhibit) exhibit = !exhibit; });
     }
     void Choose(Tool mode)
     {
@@ -104,6 +114,8 @@ public sealed partial class ValboisDungeonMod
         CancelDrag();
         focus = 0;
         panel = panel == next ? Panel.None : next;
+        if (panel == Panel.Plans)
+            planImage = null;
         if (report)
             Log($"panneau {panel}");
     }
@@ -153,6 +165,15 @@ public sealed partial class ValboisDungeonMod
             focus = 0;
             return;
         }
+        if (Mine.PowerLane(tool) >= 0)
+        {
+            var cast = mine.OrderAt(p, tool);
+            if (cast.Ok)
+                Choose(Tool.Inspect);
+            else
+                Says(cast.Text);
+            return;
+        }
         int n = 0;
         string reason = null;
         foreach (int q in Box(tool == Tool.Rally ? p : start, p))
@@ -164,7 +185,7 @@ public sealed partial class ValboisDungeonMod
                 reason ??= chk.Text;
         }
         if (reason != null)
-            Says((n > 0 ? $"{n} retenu(s) · " : "") + reason);
+            Says((n > 0 ? (English ? $"{n} accepted · " : $"{n} retenu(s) · ") : "") + reason);
     }
     void Input(InputArgs e)
     {
@@ -233,22 +254,16 @@ public sealed partial class ValboisDungeonMod
         }
         if (exhibit)
             return;
-        if ((pressed & Buttons.Start) != 0)
-            paused = !paused;
-        if ((pressed & Buttons.Select) != 0)
-            speed = 3 - speed;
-        if ((pressed & Buttons.X) != 0)
-            Toggle(Panel.Well);
-        if (S.End != Result.Running)
+        if (S.End == Result.Running && !StrategyOpen)
         {
-            if ((pressed & Buttons.A) != 0)
-            {
-                Open(true);
-                Save();
-            }
-            return;
+            if ((pressed & Buttons.Start) != 0)
+                paused = !paused;
+            if ((pressed & Buttons.Select) != 0)
+                speed = 3 - speed;
+            if ((pressed & Buttons.X) != 0)
+                Toggle(Panel.Well);
         }
-        if (panel != Panel.None)
+        if (panel != Panel.None || S.End != Result.Running)
         {
             if ((pressed & (Buttons.Down | Buttons.Right)) != 0)
                 focus++;
@@ -314,24 +329,27 @@ public sealed partial class ValboisDungeonMod
     }
     static string Label(Tool t) => t switch
     {
-        Tool.Dig => "Creuser",
-        Tool.Dorm => "Dortoir",
-        Tool.Treasury => "Trésorerie",
-        Tool.Coop => "Poulailler",
-        Tool.Yard => "Entraînement",
-        Tool.Forge => "Atelier",
-        Tool.Archive => "Bibliothèque",
-        Tool.Wall => "Mur renforcé",
-        Tool.Door => "Porte",
-        Tool.Spikes => "Pointes",
-        Tool.Turret => "Statue",
-        Tool.Seal => "Sceau",
-        Tool.Inspect => "Inspecter",
-        Tool.Rally => "Rallier",
-        Tool.Priority => "Priorité",
-        Tool.Sell => "Vendre",
-        Tool.Fix => "Réparer",
-        Tool.Claim => "Revendiquer",
-        _ => "Annuler"
+        Tool.Dig => Tr("Creuser", "Dig"),
+        Tool.Dorm => Tr("Dortoir", "Dormitory"),
+        Tool.Treasury => Tr("Trésorerie", "Treasury"),
+        Tool.Coop => Tr("Poulailler", "Chicken coop"),
+        Tool.Yard => Tr("Entraînement", "Training yard"),
+        Tool.Forge => Tr("Atelier", "Workshop"),
+        Tool.Archive => Tr("Bibliothèque", "Library"),
+        Tool.Wall => Tr("Mur renforcé", "Fortified wall"),
+        Tool.Door => Tr("Porte", "Door"),
+        Tool.Spikes => Tr("Pointes", "Spikes"),
+        Tool.Turret => Tr("Statue", "Turret"),
+        Tool.Seal => Tr("Sceau", "Seal"),
+        Tool.Inspect => Tr("Inspecter", "Inspect"),
+        Tool.Rally => Tr("Rallier", "Rally"),
+        Tool.Priority => Tr("Priorité", "Priority"),
+        Tool.Sell => Tr("Vendre", "Sell"),
+        Tool.Fix => Tr("Réparer", "Repair"),
+        Tool.Claim => Tr("Revendiquer", "Claim"),
+        Tool.Cinder => RuneName(0),
+        Tool.Mend => RuneName(2),
+        Tool.Bridge => Tr("Pont de basalte", "Basalt bridge"),
+        _ => Tr("Annuler", "Cancel")
     };
 }

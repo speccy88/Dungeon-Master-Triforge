@@ -34,6 +34,57 @@ public static class Emblems
         }
         switch (name)
         {
+            case "Rune0":
+                Ring(10, 12, 6, 5, Wine);
+                Ring(10, 11, 5, 5, Red);
+                Line(5, 11, 4, 6, Red);
+                Line(14, 12, 16, 5, Red);
+                Line(9, 9, 11, 2, Red);
+                Ring(10, 12, 3, 4, Gold);
+                Line(10, 11, 10, 6, Gold);
+                Ring(10, 14, 2, 2, Cream);
+                break;
+            case "Rune1":
+                for (int i = 0; i < 2; i++)
+                    for (int j = 0; j < 3; j++)
+                    {
+                        int x = 2 + i * 7 + j;
+                        Line(x, 4, x + 6, 10, j == 0 ? Steel : Mint);
+                        Line(x + 6, 10, x, 16, j == 0 ? Green : Mint);
+                    }
+                break;
+            case "Rune2":
+                Bar(6, 2, 8, 16, Wine);
+                Bar(2, 6, 16, 8, Wine);
+                Bar(8, 3, 4, 14, Violet);
+                Bar(3, 8, 14, 4, Violet);
+                Bar(9, 6, 2, 8, Cream);
+                Bar(6, 9, 8, 2, Cream);
+                break;
+            case "Maps":
+                for (int i = 0; i < 3; i++)
+                {
+                    int y = i == 1 ? 3 : 5;
+                    Bar(2 + i * 5, y, 6, 12, Brass);
+                    Bar(2 + i * 5, y, 5, 11, i == 1 ? Gold : Cream);
+                }
+                Line(4, 12, 8, 8, Wine);
+                Line(8, 8, 12, 11, Wine);
+                Line(12, 11, 16, 7, Wine);
+                Bar(14, 6, 3, 3, Red);
+                break;
+            case "Bridge":
+                Bar(2, 13, 16, 4, Red);
+                Line(2, 15, 8, 13, Gold);
+                Line(12, 16, 17, 14, Gold);
+                for (int i=0; i<4; i++)
+                {
+                    int x=2+i*4, y=i==0 || i==3 ? 8 : 6;
+                    Bar(x,y,4,5,Iron);
+                    Bar(x,y,3,2,Steel);
+                    if(y==8) Bar(x+1,12,2,4,Iron);
+                }
+                break;
             case "Dig":
                 for (int i = -1; i <= 1; i++)
                     Line(3, 17 + i, 14, 6 + i, i == 0 ? Gold : Brass);

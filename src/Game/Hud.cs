@@ -10,10 +10,10 @@ public sealed partial class ValboisDungeonMod
 {
     bool mouseActive, goalsHidden;
     readonly uint[] mini = new uint[Size];
-    static readonly (string Icon, string Name, Tool Action)[] dock = [
-        ("Dig","Creuser",Tool.Dig),("Build","Salles",Tool.Dorm),("Defence","Défense",Tool.Door),
-        ("Rally","Rallier",Tool.Rally),("Priority","Priorité",Tool.Priority),("Cancel","Annuler",Tool.Cancel),
-        ("Sell","Vendre",Tool.Sell),("Inspect","Inspecter",Tool.Inspect),("Well","Puits",Tool.Claim)];
+    static readonly (string Icon, string Fr, string En, Tool Action)[] dock = [
+        ("Dig","Creuser","Dig",Tool.Dig),("Build","Salles","Rooms",Tool.Dorm),("Defence","Défense","Defenses",Tool.Door),
+        ("Rally","Rallier","Rally",Tool.Rally),("Priority","Priorité","Priority",Tool.Priority),("Cancel","Annuler","Cancel",Tool.Cancel),
+        ("Sell","Vendre","Sell",Tool.Sell),("Inspect","Inspecter","Inspect",Tool.Inspect),("Well","Puits","Well",Tool.Claim)];
     void Hud(UiPainter p)
     {
         targets.Clear();
@@ -22,7 +22,7 @@ public sealed partial class ValboisDungeonMod
         Top(g);
         Map(g);
         Dock(g);
-        if (S.Tutorial)
+        if (ShowGoals)
             Goals(g);
         DefenceStatus(g);
         Alert(g);
@@ -35,7 +35,7 @@ public sealed partial class ValboisDungeonMod
             g.Fill(0, 0, g.W, g.H, Shadow * .60f);
             if (exhibit)
                 Gallery(g);
-            else if (S.End != Result.Running)
+            else if (S.End != Result.Running && panel != Panel.Realms)
                 ResultPanel(g);
             else
                 Modal(g);
@@ -64,39 +64,40 @@ public sealed partial class ValboisDungeonMod
             g.Fill(x + w - 2, 12, 1, 39, Shadow);
             g.Fill(x + w - 1, 12, 1, 39, Edge * .58f);
         }
-        Stat(0, .245f, "Money", S.Money + " rubis", $"{S.Reserved} rés.   {S.Loose} sol   {S.Transit} trajet",
+        Stat(0, .245f, "Money", S.Money + Tr(" rubis", S.Money == 1 ? " rupee" : " rupees"), (English ? $"{S.Reserved} held   {S.Loose} loose   {S.Transit} hauling" : $"{S.Reserved} rés.   {S.Loose} sol   {S.Transit} trajet"),
             () => { if (mine.Count(Room.Treasury) > 0) Focus(mine.Stations[(int)Room.Treasury][0]); }, Gold);
-        Stat(.245f, .385f, "Dorm", $"{mine.OccupiedBeds.Count} / {mine.Count(Room.Dorm)}", "Lits", () => Toggle(Panel.Well));
-        Stat(.385f, .525f, "Coop", $"{S.Birds.Count(b => b.Who == 0)} / {mine.Count(Room.Coop) * 2}", "Rations", () => Choose(Tool.Coop));
+        Stat(.245f, .385f, "Dorm", $"{mine.OccupiedBeds.Count} / {mine.Count(Room.Dorm)}", Tr("Lits", "Beds"), () => Toggle(Panel.Well));
+        Stat(.385f, .525f, "Coop", $"{S.Birds.Count(b => b.Who == 0)} / {mine.Count(Room.Coop) * 2}", Tr("Rations", "Food"), () => Choose(Tool.Coop));
         Stat(.525f, .745f, "Well", $"{S.Well} / {rules.Puits}", "", () => { Focus(Centre); Toggle(Panel.Well); }, Jade);
         g.Bar(.525f * end + 53, 41, .22f * end - 72, S.Well, rules.Puits, S.Well < 100 ? Red : Jade, 10);
-        string until = S.WaveOn ? "Combat en cours" : S.Wave >= rules.Vagues.Length ? "Terminé" :
-            S.Lanes.Length > 0 ? "Dans " + Clock(S.NextWave - S.Time) : "Arrivée dans " + Clock(S.NextWave - S.Time);
-        int n = Math.Min(rules.Vagues.Length, S.Wave + (S.WaveOn ? 0 : 1));
-        Stat(.745f, 1, "Wave", $"Assaut {n} / {rules.Vagues.Length}", until, () => Toggle(Panel.Defence), mine.Alert ? Red : Gold);
+        string until = S.WaveOn ? Tr("Combat en cours", "Under attack") : S.Wave >= mine.Waves.Length ? Tr("Terminé", "Finished") :
+            S.Lanes.Length > 0 ? Tr("Dans ", "In ") + Clock(S.NextWave - S.Time) : Tr("Arrivée dans ", "Arrives in ") + Clock(S.NextWave - S.Time);
+        int n = Math.Min(mine.Waves.Length, S.Wave + (S.WaveOn ? 0 : 1));
+        Stat(.745f, 1, "Wave", (English ? $"Wave {n} / {mine.Waves.Length}" : $"Assaut {n} / {mine.Waves.Length}"), until, () => Toggle(Panel.Defence), mine.Alert ? Red : Gold);
         g.Text(Clock(S.Time), end + 51, 17, 92, 22, Cream, true);
-        g.Button(end + 104, 11, 61, 40, paused ? "Jouer" : "Pause", () => paused = !paused, paused);
+        g.Button(end + 104, 11, 61, 40, paused ? Tr("Jouer", "Play") : "Pause", () => paused = !paused, paused);
         g.Button(end + 173, 11, 58, 40, "×" + speed, () => speed = 3 - speed, speed == 2);
         if (paused)
         {
             g.Box(g.W / 2 - 110, 74, 220, 33, true);
-            g.Text("PAUSE   ·   Planification", g.W / 2, 80, 204, 17, Gold, true);
+            g.Text(Tr("PAUSE   ·   Planification", "PAUSED   ·   Planning"), g.W / 2, 80, 204, 17, Gold, true);
         }
     }
     void Goals(Brush g)
     {
         float x = 12, y = 82, w = 216;
-        g.Box(x, y, w, goalsHidden ? 39 : 148);
+        g.Box(x, y, w, goalsHidden ? 39 : 192);
         g.Hit(x, y, w, 38, () => goalsHidden = !goalsHidden);
-        g.Text("Premiers travaux", x + 14, y + 8, w - 46, 19, Gold);
+        g.Text(Tr("Premiers travaux", "First orders"), x + 14, y + 8, w - 46, 19, Gold);
         g.Text(goalsHidden ? "+" : "-", x + w - 23, y + 7, 14, 19, Soft);
         if (goalsHidden)
             return;
+        g.Button(x + 11, y + 143, w - 22, 37, Tr("Plans de départ", "Starter plans"), () => Toggle(Panel.Plans), false, "Build");
         var goals = new (string text, bool done, Action act)[]{
-            ("Marquer un filon",S.Marked,()=>{Choose(Tool.Dig);Focus(At(20,14));}),
-            ("Extraire les rubis",S.Mined,()=>Choose(Tool.Dig)),
-            ("Observer le dépôt",S.Deposited>0,()=>Focus(At(10,15))),
-            ("Bâtir un dortoir",S.DormBuilt,()=>Choose(Tool.Dorm))};
+            (Tr("Marquer un filon", "Mark a vein"),S.Marked,()=>{Choose(Tool.Dig);Focus(At(20,14));}),
+            (Tr("Extraire les rubis", "Mine the rupees"),S.Mined,()=>Choose(Tool.Dig)),
+            (Tr("Observer le dépôt", "Bank the loot"),S.Deposited>0,()=>Focus(At(10,15))),
+            (Tr("Bâtir un dortoir", "Build a dormitory"),mine.Count(Room.Dorm) > 0,()=>Choose(Tool.Dorm))};
         for (int i = 0; i < 4; i++)
         {
             var (text, done, click) = goals[i];
@@ -122,6 +123,8 @@ public sealed partial class ValboisDungeonMod
             uint c = t.Land switch
             {
                 Ground.Soil => RGB(0x3a2830),
+                Ground.Lava => RGB(0xe54e27),
+                Ground.Floor when t.Bridge => RGB(0xf9e5b5),
                 Ground.Stone => RGB(0x181523),
                 Ground.Well => RGB(0x70ffe1),
                 Ground.Ore => RGB(0xe79b35),
@@ -166,7 +169,7 @@ public sealed partial class ValboisDungeonMod
             {
                 g.Frame(px - 7, py - 7, 15, 15, Red);
                 float ux = px + (i == 2 ? -18 : 15), uy = py + (i == 1 ? 12 : -9);
-                var wave = rules.Vagues[Math.Min(S.Wave, rules.Vagues.Length - 1)];
+                var wave = mine.Waves[Math.Min(S.Wave, mine.Waves.Length - 1)];
                 g.Fill(ux - 11, uy - 12, 22, 24, Shadow);
                 g.Sprite(recipes.Frame(wave.Rangs[Array.IndexOf(S.Lanes, i)].ToString(), 0), ux, uy, 24);
             }
@@ -174,15 +177,18 @@ public sealed partial class ValboisDungeonMod
             if (g.Hit(col, y + 150, 49, 39, () => Focus(S.Gates[lane])))
                 g.Fill(col, y + 150, 49, 39, Sea);
             g.Text($"{(char)('A' + i)} {S.Sound[i]}", col + 25, y + 148, 46, 18, hot ? Red : lanes[i], true);
-            g.Text(i == 0 ? "Ouest" : i == 1 ? "Nord" : "Est", col + 25, y + 172, 45, 14, Soft, true);
+            g.Text(i == 0 ? Tr("Ouest", "West") : i == 1 ? Tr("Nord", "North") : Tr("Est", "East"), col + 25, y + 172, 45, 14, Soft, true);
         }
         foreach (int flag in S.Rally)
             if (Valid(flag))
                 g.Jewel(mx + X(flag) * unitWidth, my + Y(flag) * unitWidth, Gold);
         g.Block(x, y + 207, 168, 34);
         g.Button(x, y + 207, 41, 34, "-", () => Zoom(-1));
-        g.Button(x + 45, y + 207, 78, 34, "Centre", () => Focus(Centre));
+        g.Button(x + 45, y + 207, 78, 34, Tr("Centre", "Center"), () => Focus(Centre));
         g.Button(x + 127, y + 207, 41, 34, "+", () => Zoom(1));
+        OutlookButton(g, x, y + 292);
+        g.Block(x, y + 249, 168, 36);
+        g.Button(x, y + 249, 168, 36, RealmName(S.Realm) + "  [9]", () => Toggle(Panel.Realms), false, "Maps");
     }
     void Dock(Brush g)
     {
@@ -195,9 +201,10 @@ public sealed partial class ValboisDungeonMod
         float step = (g.W - 348) / dock.Length;
         for (int i = 0; i < dock.Length; i++)
         {
-            var (art, name, action) = dock[i];
+            var (art, fr, en, action) = dock[i];
+            string name = Tr(fr, en);
             bool rooms = art == "Build", defences = art == "Defence";
-            bool active = rooms ? Mine.RoomFor(tool) != Room.None : defences ? tool >= Tool.Wall && tool <= Tool.Fix : tool == action;
+            bool active = rooms ? Mine.RoomFor(tool) != Room.None || tool == Tool.Bridge : defences ? tool >= Tool.Wall && tool <= Tool.Fix : tool == action;
             float x = 10 + i * step, w = step - 5;
             bool hot = g.Hit(x, y + 9, w, 78, () =>
             {
@@ -222,28 +229,37 @@ public sealed partial class ValboisDungeonMod
         float xx = g.W - 325;
         g.Fill(xx, y + 14, 1, 68, Edge);
         var description = Describe();
-        g.Text(description.title, xx + 13, y + 11, 254, 20, Gold);
+        g.Text(description.title, xx + 13, y + 11, 213, 20, Gold);
         g.Text(description.detail, xx + 13, y + 39, 293, 16, Cream);
         g.Text(description.tip, xx + 13, y + 62, 300, 15, Soft);
+        g.Button(g.W - 102, y + 10, 46, 29, Tr("EN", "FR"), ChangeLanguage);
         g.Button(g.W - 49, y + 10, 38, 29, "?", () => Toggle(Panel.Help));
     }
     (string title, string detail, string tip) Describe()
     {
         string text = Label(tool);
         if (!Valid(cursor))
-            return (text, "Survolez la mine", "H · Guide   /   Espace · Pause");
+            return (text, Tr("Survolez la mine", "Point at a tile"), Tr("H · Guide   /   Espace · Pause", "H · Guide   /   Space · Pause"));
         var t = mine.C[cursor];
+        int lane = Mine.PowerLane(tool);
+        if (lane >= 0)
+            return (RuneName(lane), mine.CheckPower(lane, cursor).Text, RuneHelp(lane));
         if (Valid(anchor))
         {
             int n = 0, no = 0, cost = 0, reward = 0;
             string why = "";
+            int[] sound = new int[3];
+            List<int> building = Mine.RoomFor(tool) != Room.None ? [] : null;
             foreach (var (q, check) in mine.Preview(anchor, cursor, tool))
             {
                 if (check.Ok)
                 {
                     n++;
+                    building?.Add(q);
                     cost += check.Price;
                     reward += mine.Value(mine.C[q]);
+                    if (mine.C[q].Vein >= 0)
+                        sound[mine.C[q].Vein] += 2;
                 }
                 else
                 {
@@ -251,43 +267,45 @@ public sealed partial class ValboisDungeonMod
                         why = check.Text;
                 }
             }
-            return ($"{text} · {n} case(s)", tool == Tool.Dig ? $"{reward} rubis à extraire" : $"{Math.Abs(cost)} rubis " + (cost < 0 ? "récupérés" : "à réserver"),
-                no > 0 ? $"{no} refus · {why}" : "Relâchez pour confirmer");
+            string echo = tool == Tool.Dig && sound.Sum() > 0 ?
+                "  ·  " + string.Join("  ", Enumerable.Range(0, 3).Where(i => sound[i] > 0).Select(i => $"+{sound[i]}{(char)('A'+i)}")) : "";
+            return ((English ? $"{text} · Tiles  {n}" : $"{text} · {n} case(s)"), tool == Tool.Dig ? (English ? $"{reward} rupees to mine" : $"{reward} rubis à extraire") + echo : (English ? $"{Math.Abs(cost)} rupees " : $"{Math.Abs(cost)} rubis ") + (cost < 0 ? Tr("récupérés", "refunded") : Tr("à réserver", "to reserve")),
+                no > 0 ? (English ? $"{no} skipped · {why}" : $"{no} refus · {why}") : building is { Count: > 0 } ? LayoutTip(building) : Tr("Relâchez pour confirmer", "Release to confirm"));
         }
         if (mine.AtCell[cursor] is { } a && tool == Tool.Inspect)
-            return (mine.Data(a).Nom, Activity(a), a.Human ? "Assaillant" : a.Worker ? "Travailleur" : mine.Condition(a));
+            return (mine.Data(a).Name, Activity(a), a.Human ? Tr("Assaillant", "Invader") : a.Worker ? Tr("Travailleur", "Worker") : mine.Condition(a));
         string name = TileName(cursor);
         var chk = mine.Check(cursor, tool);
         if (t.Land == Ground.Well && tool is Tool.Dig or Tool.Inspect)
-            return ("Puits de Valbois", $"{S.Well} / {rules.Puits} points de structure", "Cliquez pour gérer les arrivées");
+            return (WellName, (English ? $"{S.Well} / {rules.Puits} durability" : $"{S.Well} / {rules.Puits} points de structure"), Tr("Cliquez pour gérer les arrivées", "Click to manage recruits"));
         if (t.Job is { } j)
-            return ("Chantier · " + Label(j.What), j.Made ? "Caisse prête" : j.Owner == 0 ? "En attente" : $"Réservé par le n° {j.Owner}",
-            "Priorité ou Annuler pour modifier");
+            return (Tr("Chantier · ", "Job · ") + Label(j.What), j.Made ? Tr("Caisse prête", "Crate ready") : j.Owner == 0 ? Tr("En attente", "Waiting") : (English ? $"Claimed by #{j.Owner}" : $"Réservé par le n° {j.Owner}"),
+            Tr("Priorité ou Annuler pour modifier", "Set priority or cancel job"));
         if (tool == Tool.Dig || tool == Tool.Inspect)
-            return (name, t.Land == Ground.Ore ? mine.Check(cursor, Tool.Dig).Text : tool == Tool.Inspect ? "Cliquer pour examiner" : chk.Text,
-               tool == Tool.Dig ? "Glisser pour tracer   /   Clic droit pour quitter" : "Clic droit pour fermer");
-        return (text + (chk.Price > 0 ? $" · {chk.Price} rubis" : ""), chk.Ok ? name : chk.Text,
-            tool == Tool.Turret ? $"{Direction(heading)} · O pour tourner" : tool == Tool.Rally ? $"Bannière {S.Defence + 1} · recliquer pour l'enlever" : "Glisser pour tracer   /   Clic droit pour quitter");
+            return (name, t.Land == Ground.Ore ? mine.Check(cursor, Tool.Dig).Text : tool == Tool.Inspect ? Tr("Cliquer pour examiner", "Click to inspect") : chk.Text,
+               tool == Tool.Dig ? Tr("Glisser pour tracer   /   Clic droit pour quitter", "Drag to plan   /   Right-click to cancel") : Tr("Clic droit pour fermer", "Right-click to close"));
+        return (text + (chk.Price > 0 ? (English ? $" · {chk.Price} rupees" : $" · {chk.Price} rubis") : ""), chk.Ok ? name : chk.Text,
+            tool == Tool.Turret ? (English ? $"{Direction(heading)} · O to rotate" : $"{Direction(heading)} · O pour tourner") : tool == Tool.Rally ? (English ? $"Banner {S.Defence + 1} · Click again to remove" : $"Bannière {S.Defence + 1} · recliquer pour l'enlever") : Tr("Glisser pour tracer   /   Clic droit pour quitter", "Drag to plan   /   Right-click to cancel"));
     }
     void DefenceStatus(Brush g)
     {
         if (!mine.Alert || S.End != Result.Running)
             return;
-        float y = S.Tutorial ? (goalsHidden ? 131 : 240) : 82;
+        float y = ShowGoals ? (goalsHidden ? 131 : 284) : 82;
         var hero = S.People.FirstOrDefault(a => a.Role == Role.Hero);
         var enemies = S.People.Where(a => a.Human).ToArray();
         var threat = hero ?? enemies.Where(mine.Spotted).OrderBy(a => Distance(a.Pos, Centre)).FirstOrDefault();
         int lane = S.Lanes.Length > 0 ? S.Lanes[0] : S.Queue.Count > 0 ? S.Queue[0].Lane : -1;
         int p = threat?.Pos ?? (lane >= 0 ? S.Gates[lane] : -1);
-        string line = S.WaveOn ? (hero != null ? "Le champion" : "Assaut en cours") : "Galeries en alerte";
+        string line = S.WaveOn ? (hero != null ? Tr("Le champion", "The champion") : Tr("Assaut en cours", "Under siege")) : Tr("Galeries en alerte", "Enemy sighted");
         string detail;
         if (hero != null)
-            detail = hero.Act == Act.Windup ? "Frappe circulaire !" :
-            hero.Exposed > S.Time ? "Vulnérable !" : hero.Protect > S.Time ? "Bouclier levé" : Activity(hero);
+            detail = hero.Act == Act.Windup ? Tr("Frappe circulaire !", "Spin attack!") :
+            hero.Exposed > S.Time ? Tr("Vulnérable !", "Vulnerable!") : hero.Protect > S.Time ? Tr("Bouclier levé", "Shield up") : Activity(hero);
         else if (S.Lanes.Length > 0)
-            detail = string.Join(" + ", S.Lanes.Select(i => i == 0 ? "Ouest" : i == 1 ? "Nord" : "Est"));
+            detail = string.Join(" + ", S.Lanes.Select(i => i == 0 ? Tr("Ouest", "West") : i == 1 ? Tr("Nord", "North") : Tr("Est", "East")));
         else
-            detail = $"{enemies.Length} sur place · {S.Queue.Count} à venir";
+            detail = (English ? $"{enemies.Length} here · {S.Queue.Count} on the way" : $"{enemies.Length} sur place · {S.Queue.Count} à venir");
         float h = hero != null ? 112 : 82;
         g.Box(12, y, 216, h, true);
         if (p >= 0 && g.Hit(16, y + 4, 208, h - 8, () => Focus(p)))
@@ -301,7 +319,7 @@ public sealed partial class ValboisDungeonMod
         if (hero != null)
         {
             g.Bar(28, y + 79, 113, hero.Hp, mine.Data(hero).Vie, hero.Exposed > S.Time ? Gold : Red);
-            g.Text(hero.Hp + " PV", 151, y + 73, 65, 16, Soft);
+            g.Text(hero.Hp + Tr(" PV", " HP"), 151, y + 73, 65, 16, Soft);
         }
     }
     void Alert(Brush g)
@@ -309,7 +327,7 @@ public sealed partial class ValboisDungeonMod
         var notice = S.Notices.LastOrDefault(n => n.Warning) ?? S.Notices.LastOrDefault();
         if (notice == null && S.Lanes.Length == 0 && !S.Full)
             return;
-        string text = notice?.Text ?? (S.Full ? "Trésorerie pleine" : "Assaut · " + string.Join(" + ", S.Lanes.Select(Lane)));
+        string text = notice?.Text ?? (S.Full ? Tr("Trésorerie pleine", "Treasury full") : Tr("Assaut · ", "Wave · ") + string.Join(" + ", S.Lanes.Select(Lane)));
         bool danger = notice?.Warning ?? true;
         float w = Math.Clamp(text.Length * 10 + 70, 240, 438), x = g.W / 2 - w / 2, y = paused ? 118 : 82;
         g.Box(x, y, w, 42, danger);
