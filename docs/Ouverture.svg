@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="636" viewBox="0 0 1200 636" role="img" aria-labelledby="titre description">
-<title id="titre">Dungeon Master — Les premiers travaux</title>
-<desc id="description">Filons au nord-est, dortoir au sud-ouest, poulailler au sud-est et entraînement au nord-ouest du puits. Les salles coûtent ensemble 116 rubis.</desc>
-<rect width="1200" height="636" fill="#171620"/>
-<g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#faf2dc">
+    <title id="titre">Dungeon Master - Les premiers travaux</title>
+    <desc id="description">Filons au nord-est, dortoir au sud-ouest, poulailler au sud-est et entraînement au nord-ouest du puits. Les salles coûtent ensemble 116 rubis.</desc>
+    <rect width="1200" height="636" fill="#171620"/>
+    <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" fill="#faf2dc">
 <text x="44" y="42" font-size="16px" font-weight="700" fill="#ffc768" text-anchor="start">D U N G E O N   M A S T E R</text>
 <text x="42" y="86" font-size="38px" font-weight="700" fill="#faf2dc" text-anchor="start">Les premiers travaux</text>
 <text x="717" y="81" font-size="20px" font-weight="400" fill="#c4bdd2" text-anchor="end">Mine de Valbois</text>
@@ -260,7 +260,7 @@
 <text x="851" y="406" font-size="23px" font-weight="700" fill="#a5bdff" text-anchor="start">Entraînement</text>
 <text x="851" y="436" font-size="19px" font-weight="400" fill="#faf2dc" text-anchor="start">2 × 2 · 1 poste · 28 rubis</text>
 <rect x="786" y="474" width="376" height="1" fill="#5d5265" />
-<text x="786" y="512" font-size="20px" font-weight="400" fill="#c4bdd2" text-anchor="start">180 au départ   −   116 réservés</text>
+<text x="786" y="512" font-size="20px" font-weight="400" fill="#c4bdd2" text-anchor="start">180 au départ   -   116 réservés</text>
 <text x="786" y="550" font-size="27px" font-weight="700" fill="#ffc768" text-anchor="start">64 rubis disponibles</text>
 <text x="44" y="596" font-size="18px" font-weight="400" fill="#c4bdd2" text-anchor="start">Chaque numéro correspond à une touche du clavier. Une case vaut une tuile.</text>
 <text x="786" y="596" font-size="18px" font-weight="600" fill="#faf2dc" text-anchor="start">Espace pour reprendre</text>

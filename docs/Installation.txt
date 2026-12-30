@@ -1,19 +1,41 @@
-DUNGEON MASTER
-Le puits de Valbois  •  Triforge 1.10.1  •  Mac Apple Silicon
+DUNGEON MASTER 1.1.0  /  TRIFORGE
+Valbois + Ember Rift
 
-1. Installez Triforge dans Applications. Ajoutez votre propre copie USA
-   non modifiée de A Link to the Past dans Triforge si nécessaire.
-2. Ouvrez Dungeon Master.app. Le lanceur requiert Python 3. Il vérifie
-   le profil de test « Dungeon Master » et le crée au premier lancement.
-   Il utilise exclusivement le premier emplacement de ce profil en accès
-   direct. Si le choix d'un fichier apparaît, sélectionnez votre colonie
-   ou un emplacement libre.
-3. Appuyez sur Espace dans la mine et ouvrez le Guide de jeu.pdf.
-   H affiche l'aide dans le jeu et K enregistre votre progression.
+ENGLISH
 
-Quittez la partie avant de relancer Triforge avec votre profil habituel.
-Les parties sont conservées séparément dans votre bibliothèque macOS.
-Déplacer l’application ne déplace pas les sauvegardes.
+1. Use an Apple silicon Mac running macOS 13 or later with Python 3.
+   Install Triforge in Applications. In its launcher, add your own
+   unmodified US copy of A Link to the Past. Tested with Triforge 1.10.1.
+2. Unzip the download and open Dungeon Master.app. The app includes the
+   mod and starts slot 1 in a new Dungeon Master 1.1 profile. If the
+   file selector appears, pick your colony or an empty slot.
+3. Press Space to pause. Choose Starter plans to order the first rooms.
+   H opens help, K saves, 9 changes mines and 0 opens the war table.
+   See Dungeon-Master-Guide-EN.pdf for both maps.
 
-Ce lanceur arm64 est signé localement, sans notarisation Apple.
-Il contient le mod. Le moteur et les ressources du joueur restent externes.
+The two mines save independently. Quit before launching another profile.
+Earlier profiles are left untouched. Moving the app does not move saves.
+The launcher is signed locally, without Apple notarization. You can also
+install the separate .tfmod in a new, empty profile in Triforge.
+
+FRANÇAIS
+
+1. Utilisez un Mac à puce Apple avec macOS 13 ou plus récent et Python 3.
+   Installez Triforge dans Applications. Ajoutez votre propre copie
+   américaine non modifiée de A Link to the Past dans son lanceur.
+   Version testée de Triforge 1.10.1.
+2. Décompressez l’archive et ouvrez Dungeon Master.app. Le mod est inclus.
+   Le lanceur ouvre le premier emplacement du profil Dungeon Master 1.1.
+   Si le choix du fichier apparaît, choisissez la colonie ou une place libre.
+3. Cliquez sur FR pour jouer en français. Espace suspend la partie.
+   Ouvrez Plans de départ pour commander les premières salles. H affiche
+   l’aide, K enregistre, 9 change de mine et 0 ouvre le conseil de guerre.
+   Les deux cartes figurent dans Dungeon-Master-Guide-FR.pdf.
+
+Les deux mines se sauvegardent séparément. Quittez avant de lancer un autre
+profil. Les anciens profils restent intacts. Déplacer l’application ne
+déplace pas les sauvegardes. La signature du lanceur est locale, sans
+notarisation Apple. Vous pouvez aussi installer le fichier .tfmod séparé
+dans un profil vierge de Triforge.
+
+https://github.com/speccy88/Dungeon-Master-Triforge/releases/tag/v1.1.0

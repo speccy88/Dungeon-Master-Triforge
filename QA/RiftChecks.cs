@@ -94,6 +94,54 @@ partial class Checks
         Run(10);
         Assert(s.Wave == 1 && s.Fronts.Single()==1 && s.Sound[1] == 0);
     }
+    void Targeting()
+    {
+        // A paused cast that loses its target before the next tick must cost nothing.
+        s.Sound = [1, 1, 1];
+        var miner = s.People[0];
+        miner.Hp -= 5;
+        Assert(m.Invoke(2, miner.Pos).Ok);
+        miner.Hp = m.Data(miner).Vie;
+        Restore();
+        m.Step();
+        Assert(s.Pending == null && s.Casts == 0 && s.Sound[2] == 1 && m.CooldownLeft == 0);
+        Assert(!m.Invoke(-1, Centre).Ok && !m.Invoke(3, Centre).Ok);
+        Assert(!m.Invoke(2, Size).Ok && !m.Invoke(0, -1).Ok);
+
+        // A covered gate must not reveal an unseen soldier, even when targeting its tile.
+        var hidden = m.Spawn(Role.Knight, s.Gates[1]);
+        Assert(!m.Spotted(hidden) && !m.Affected(0, hidden.Pos, hidden));
+        Assert(!m.Invoke(0, hidden.Pos).Ok);
+        var hero = m.Spawn(Role.Hero, At(14, 16));
+        var troop = m.Spawn(Role.Foot, At(14, 18));
+        var far = m.Spawn(Role.Foot, At(14, 19));
+        int life = hero.Hp, troopLife = troop.Hp, farLife = far.Hp;
+        Assert(m.Invoke(0, hero.Pos).Ok);
+        Restore();
+        m.Step();
+        Assert(s.Casts == 1 && s.Sound[0] == 0 && m.CooldownLeft == Mine.Cooldown);
+        Assert(m.Find(hero.Id).Hp == life - 20 && m.Find(hero.Id).Stun == 0);
+        Assert(m.Find(troop.Id).Hp == troopLife - 20 && m.Find(troop.Id).Stun == s.Time + Hz);
+        Assert(m.Find(far.Id).Hp == farLife);
+        Restore();
+        m.Step();
+        Assert(s.Casts == 1 && m.CooldownLeft == Mine.Cooldown - 1);
+
+        // Quick hands resolves before gate selection at the 45-second cutoff.
+        Rift();
+        AtTime(134);
+        s.Sound = [1, 2, 1];
+        while (s.Time < 135 * Hz - 1)
+            m.Step();
+        Assert(s.Lanes.Length == 0 && m.NextFronts().Single() == 1);
+        Assert(m.Invoke(1, Centre).Ok);
+        Restore();
+        m.Step();
+        Assert(s.Lanes.Single() == 0 && s.Casts == 1 && m.Haste);
+        Restore();
+        Run(20);
+        Assert(!m.Haste && s.Casts == 1 && s.Lanes.Single() == 0);
+    }
     void RiftCampaign()
     {
         Rift();

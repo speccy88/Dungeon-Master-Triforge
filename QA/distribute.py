@@ -88,7 +88,9 @@ def player():
         )
     subprocess.run(["codesign", "--verify", "--strict", str(APP)], check=True)
     entries = [(APP / f, "Dungeon Master/Dungeon Master.app/" + f) for f in files]
-    entries.append((ROOT / "output/pdf/Dungeon-Master-Guide-FR.pdf", "Dungeon Master/Guide de jeu.pdf"))
+    for lang in ("EN", "FR"):
+        name = "Dungeon-Master-Guide-" + lang + ".pdf"
+        entries.append((ROOT / "output/pdf" / name, "Dungeon Master/" + name))
     entries.append((ROOT / "docs/Installation.txt", "Dungeon Master/Installation.txt"))
     bundle(PLAYER, entries)
 
@@ -118,6 +120,7 @@ def sources():
         "Content/rift.map",
         "Content/recettes.json",
         "Content/equilibre.json",
+        "docs/Opening.svg",
         "docs/Ouverture.svg",
         "docs/Installation.txt",
         "docs/Essais.json",
@@ -145,5 +148,9 @@ if __name__ == "__main__":
         sources()
     if not options.only:
         with (DIST / f"SHA256SUMS-{VERSION}.txt").open("w") as sums:
-            for file in (DIST / PACKAGE, PLAYER, SOURCE):
+            for lang in ("EN", "FR"):
+                name = f"Dungeon-Master-Guide-{lang}.pdf"
+                (DIST / name).write_bytes((ROOT / "output/pdf" / name).read_bytes())
+            for file in (DIST / PACKAGE, PLAYER, SOURCE, DIST / "Dungeon-Master-Guide-EN.pdf",
+                         DIST / "Dungeon-Master-Guide-FR.pdf"):
                 print(sha(file), file.name, sep="  ", file=sums)

@@ -1,15 +1,24 @@
 {
+  "version": "1.1.0",
+  "packageSHA256": "ce6c6d6cd15141de63bfcdf1435a85c5fea6c58d7b224fa465dbd3e3650ddccf",
+  "gameTicksPerSecond": 10,
+  "runtime": {
+    "Triforge": "1.10.1",
+    "api": "14.33",
+    "sdk": "9.0.321",
+    "arch": "Apple M2 arm64"
+  },
   "simulation": {
-    "checks": 25,
-    "variants": 12,
-    "winsInVariants": 12,
+    "tests": 30,
+    "winningTimingVariants": 12,
+    "timingVariants": 12,
+    "stressScenarios": 10,
     "stressOrders": 4570,
     "stressTicks": 31971,
-    "restores": 47
+    "stressRestores": 47
   },
-  "native": {
-    "version": "1.0.0",
-    "packageSHA256": "549b06e58866037d02a4954729bac2cf23e769fb1c28658fa09b37966a0b3e63",
+  "launcherTests": 7,
+  "Valbois": {
     "deathTicks": 2592,
     "replay": true,
     "cargoBefore": [
@@ -46,90 +55,127 @@
     "tickSaved": 9602,
     "stillQueued": 8,
     "lanes": [
-      "A · Ouest",
-      "B · Nord",
-      "C · Est + A · Ouest",
-      "B · Nord"
+      "A · West",
+      "B · North",
+      "C · East + A · West",
+      "B · North"
+    ]
+  },
+  "EmberRift": {
+    "Time": 7630,
+    "End": 1,
+    "Well": 300,
+    "Hit": 0,
+    "FriendlyLost": 9,
+    "HumanLost": 37,
+    "Gold": 656,
+    "Extracted": 1105,
+    "Deposited": 1105,
+    "Manufactured": 9,
+    "Meals": 60,
+    "Lessons": 29,
+    "Research": 700,
+    "Bridges": 2,
+    "Casts": 1,
+    "lastWaveEntrances": [
+      "B",
+      "C",
+      "A"
     ],
+    "marks": 2
+  },
+  "legacy": {
+    "1.0.0": {
+      "Time": 2997,
+      "Well": 300,
+      "Deposited": 1030
+    },
+    "1.1.0": {
+      "Time": 3803,
+      "Well": 300,
+      "Deposited": 1030
+    }
+  },
+  "timing": {
     "idle": {
       "ticks": "16-164",
-      "frames": "889",
-      "mean": "16.668",
-      "p95": "16.852",
-      "max": "23.676",
-      "fps": "59.99",
-      "draw": "4.879",
-      "drawP95": "6.848",
-      "sim": "0.020",
-      "simP95": "0.041",
+      "frames": "888",
+      "mean": "16.704",
+      "p95": "16.871",
+      "max": "50.897",
+      "fps": "59.87",
+      "draw": "6.380",
+      "drawP95": "8.834",
+      "sim": "0.024",
+      "simP95": "0.062",
       "minAgents": "4",
       "maxAgents": "4",
       "humans": "0",
       "birds": "0",
-      "rssPeakMiB": 1476.2,
+      "rssPeakMiB": 1139.8,
       "sampleCount": 39
     },
     "siege": {
-      "ticks": "9622-9791",
-      "frames": "1013",
-      "mean": "16.685",
-      "p95": "16.978",
-      "max": "41.960",
-      "fps": "59.93",
-      "draw": "6.442",
-      "drawP95": "9.083",
-      "sim": "0.227",
-      "simP95": "0.310",
+      "ticks": "9623-9791",
+      "frames": "1007",
+      "mean": "16.717",
+      "p95": "17.067",
+      "max": "60.455",
+      "fps": "59.82",
+      "draw": "6.418",
+      "drawP95": "8.369",
+      "sim": "0.273",
+      "simP95": "0.465",
       "minAgents": "17",
       "maxAgents": "22",
       "humans": "9",
       "birds": "5",
-      "rssPeakMiB": 1351.5,
-      "sampleCount": 38
-    }
-  },
-  "continuous": {
-    "ticks": "5-10112",
-    "frames": "31766",
-    "mean": "16.672",
-    "p95": "17.032",
-    "max": "72.921",
-    "fps": "59.98",
-    "draw": "6.079",
-    "drawP95": "9.051",
-    "sim": "0.107",
-    "simP95": "0.192",
-    "minAgents": "4",
-    "maxAgents": "23",
-    "humans": "10",
-    "birds": "6",
-    "packageSHA256": "549b06e58866037d02a4954729bac2cf23e769fb1c28658fa09b37966a0b3e63",
-    "peakMiB": 1078.9,
-    "lastMiB": 197.1,
-    "sampleCount": 962,
-    "seconds": 536.71,
-    "peakByMinuteMiB": [
-      1055.6,
-      1078.9,
-      360.9,
-      357.4,
-      357.3,
-      314.8,
-      196.8,
-      196.9,
-      197.1
-    ],
-    "result": {
-      "End": 1,
-      "Time": 10112,
-      "Well": 286,
-      "Gold": 525,
-      "FriendlyLost": 5,
-      "HumanLost": 31,
-      "Meals": 88,
-      "Manufactured": 7,
-      "Deposited": 1030
+      "rssPeakMiB": 1020.7,
+      "sampleCount": 39
     },
-    "identical": true
+    "continuous": {
+      "ticks": "5-10112",
+      "frames": "31768",
+      "mean": "16.671",
+      "p95": "16.977",
+      "max": "99.776",
+      "fps": "59.98",
+      "draw": "6.078",
+      "drawP95": "8.589",
+      "sim": "0.102",
+      "simP95": "0.181",
+      "minAgents": "4",
+      "maxAgents": "23",
+      "humans": "10",
+      "birds": "6",
+      "packageSHA256": "ce6c6d6cd15141de63bfcdf1435a85c5fea6c58d7b224fa465dbd3e3650ddccf",
+      "peakMiB": 1147.8,
+      "lastMiB": 193.1,
+      "sampleCount": 958,
+      "seconds": 536.68,
+      "peakByMinuteMiB": [
+        1147.8,
+        529.6,
+        202.1,
+        202.8,
+        200.7,
+        200.9,
+        200.9,
+        200.5,
+        195.7
+      ],
+      "result": {
+        "End": 1,
+        "Time": 10112,
+        "Well": 286,
+        "Gold": 525,
+        "FriendlyLost": 5,
+        "HumanLost": 31,
+        "Meals": 88,
+        "Manufactured": 7,
+        "Deposited": 1030
+      },
+      "identical": true
+    }
   }
 }
