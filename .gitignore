@@ -21,3 +21,19 @@ dist/
 # Guides imprimables et aperçus locaux
 output/pdf/
 tmp/pdfs/
+
+# Local recordings, user state and generated exports
+output/
+*.wav
+*.mp4
+*.mkv
+*.mp3
+*.mov
+*.zip
+*.srm
+*.rom
+*.ips
+.env
+.env.*
+*.key
+*.pem
