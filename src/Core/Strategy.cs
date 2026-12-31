@@ -9,7 +9,13 @@ public sealed partial class Mine
     public const int Radius = 2, Cooldown = 12 * Hz, HasteDuration = 20 * Hz;
     public bool Haste => S.HasteUntil > S.Time;
     public int CooldownLeft => Math.Max(0, S.NextPower - S.Time);
-    public static int PowerLane(Tool tool) => tool == Tool.Cinder ? 0 : tool == Tool.Mend ? 2 : -1;
+    public static int PowerLane(Tool tool) => tool switch
+    {
+        Tool.Cinder => 0,
+        Tool.Mend => 2,
+        Tool.Phantom => PhantomPower,
+        _ => -1
+    };
 
     // Predict from the same ranking used by Warn. Already announced fronts never move.
     public int[] Forecast(int count, int[] extra = null) => Enumerable.Range(0, 3)
@@ -49,15 +55,17 @@ public sealed partial class Mine
         return dx * dx + dy * dy <= Radius * Radius && Visible(target, p);
     }
     public bool Affected(int lane, int target, Unit a) =>
-        a.Alive && a.Act != Act.Emerge && (lane == 1 ? a.Worker :
+        lane != PhantomPower && a.Alive && a.Act != Act.Emerge && (lane == 1 ? a.Worker :
         InCircle(target, a.Pos) && (lane == 0 ? a.Human && Spotted(a) : !a.Human && a.Hp < Data(a).Vie));
 
     public OrderCheck Ready(int lane)
     {
-        if (S.End != Result.Running || (uint)lane >= 3)
+        if (S.End != Result.Running || (uint)lane > PhantomPower)
             return new(false, Tr("Indisponible", "Unavailable"));
         if (S.Pending != null)
             return new(false, Tr("Pouvoir en attente", "Power queued"));
+        if (lane == PhantomPower)
+            return PhantomReady();
         if (CooldownLeft > 0)
             return new(false, Tr("Recharge · ", "Recharging · ") + Clock(CooldownLeft + Hz - 1));
         if (lane == 1 && Haste)
@@ -73,6 +81,8 @@ public sealed partial class Mine
             return ready;
         if (lane != 1 && (!Valid(p) || !C[p].Pass || C[p].Solid || !Linked[p]))
             return new(false, Tr("Visez un passage relié au puits", "Target open ground linked to the well"));
+        if (lane == PhantomPower)
+            return PhantomSite(p);
         int count = S.People.Count(a => Affected(lane, p, a));
         if (count == 0)
             return new(false, lane == 0 ? Tr("Aucun ennemi visible", "No visible enemies") :
@@ -102,6 +112,11 @@ public sealed partial class Mine
         if (!check.Ok)
         {
             Say(check.Text, Valid(p) ? p : Centre);
+            return;
+        }
+        if (lane == PhantomPower)
+        {
+            BindPhantom(p);
             return;
         }
         S.Sound[lane]--;

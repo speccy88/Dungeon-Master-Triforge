@@ -9,18 +9,26 @@ public readonly record struct Estimate(int Count, int Price, int Yield, int Queu
 }
 public sealed partial class Mine
 {
-    // The starting plateau has the same four clear areas on either map.
+    // The starting plateau has the same four clear areas on every map.
     public static readonly Blueprint[] StartPlans =
     [
-        new(Tool.Dig, At(20,13), At(21,14)),
-        new(Tool.Dorm, At(10,17), At(13,19)),
-        new(Tool.Coop, At(19,17), At(22,18)),
-        new(Tool.Yard, At(12,13), At(13,14))
+        new(Tool.Dig, NearWell(4, -3), NearWell(5, -2)),
+        new(Tool.Dorm, NearWell(-6, 1), NearWell(-3, 3)),
+        new(Tool.Coop, NearWell(3, 1), NearWell(6, 2)),
+        new(Tool.Yard, NearWell(-4, -3), NearWell(-3, -2))
     ];
+    // Each reflection gets one fixed survey, saved with the colony. As seams
+    // are mined we keep their coordinates so the plan cannot auto-mine forever.
+    int[] SurveyMirror() => Enumerable.Range(0, Size)
+        .Where(p => C[p].Land == Ground.Ore && Math.Abs(X(p) - Mid) <= 8 && Math.Abs(Y(p) - Mid) <= 5 &&
+            Enumerable.Range(0, 4).Any(d => Valid(Next(p, d)) && Linked[Next(p, d)]))
+        .OrderBy(p => Distance(p, Centre)).Take(4).ToArray();
+    public IEnumerable<int> PlanSites(Blueprint plan) =>
+        plan == StartPlans[0] && S.MirrorVeins.Length > 0 ? S.MirrorVeins : Box(plan.From, plan.To);
     public Estimate EstimatePlan(Blueprint plan)
     {
         int count = 0, cost = 0, yield = 0, queued = 0;
-        foreach (int p in Box(plan.From, plan.To))
+        foreach (int p in PlanSites(plan))
         {
             Cell t = C[p];
             if (t.Job?.What == plan.Tool)
@@ -46,7 +54,7 @@ public sealed partial class Mine
         // different job, sell a player's work or top up their wallet.
         if (!EstimatePlan(plan).CanPlace)
             return false;
-        foreach (int p in Box(plan.From, plan.To))
+        foreach (int p in PlanSites(plan))
         {
             var t = C[p];
             if (t.Job == null && (plan.Tool == Tool.Dig ? t.Land == Ground.Ore : t.Room == Room.None))

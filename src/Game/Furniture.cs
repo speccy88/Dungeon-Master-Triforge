@@ -215,7 +215,7 @@ public sealed partial class Scene
         if (d.Charges > 0)
         {
             img.Rect(x - 7, y - 1, 14, 3, Ink);
-            img.Rect(x - 6, y, Math.Max(1, t.Ammo * 12 / d.Charges), 1, ready ? Mint : Gold);
+            img.Rect(x - 6, y, Math.Max(1, t.Ammo * 12 / mine.Charges(t.Device)), 1, ready ? Mint : Gold);
             if (t.Ammo == 0)
             {
                 img.Line(x - 4, y - 9, x + 3, y - 2, Blood);

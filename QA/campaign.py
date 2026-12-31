@@ -52,7 +52,7 @@ class Play:
         self.zoom += step
 
     def device(self, i, *pos):
-        self.click(236, 675, show=True)
+        self.key("F")
         self.click(394 + i % 2 * 345, 220 + i // 2 * 67, show=True)
         self.grid(*pos)
 
@@ -62,12 +62,12 @@ class Play:
             self.snapshot(-4)
         else:
             self.snapshot(-4)
-        self.click(1156, 30, show=True)
+        self.click(1134, 22, show=True)
 
     def resume(self, second):
         self.mouse.append(f"{self.f-1}:594,593")
         self.start = self.f - second * 30
-        self.click(1156, 30, show=True)
+        self.click(1134, 22, show=True)
         self.mouse.append(f"{self.f+2}:652,566")
 
     def campaign(self):
@@ -83,17 +83,24 @@ class Play:
         self.grid(20, 13, 21, 14)
         self.resume(0)
         self.shots.update(self.start + s * 30 for s in (6, 12, 16, 20, 26, 30))
-        self.plan(40)
-        self.key("6")
-        self.grid(14, 18, 15, 19)
-        self.key("7")
-        self.grid(16, 18, 17, 19)
+        self.plan(55)
         self.key("1")
         self.grid(8, 17, 9, 19)
         self.grid(6, 11, 7, 13)
         self.grid(22, 13)
-        self.resume(40)
+        self.grid(11, 12)
+        self.resume(55)
         self.plan(85)
+        self.key("6")
+        self.grid(14, 18, 15, 19)
+        self.resume(85)
+        self.plan(135)
+        self.key("7")
+        self.grid(16, 18, 17, 19)
+        self.resume(135)
+        self.plan(170)
+        self.key("1")
+        self.grid(22, 20)
         self.key("2")
         self.grid(9, 16, 10, 16)
         self.grid(9, 13)
@@ -105,8 +112,8 @@ class Play:
         self.grid(19, 15, 20, 16)
         self.key("4")
         self.grid(19, 19, 22, 19)
-        self.resume(85)
-        self.plan(125)
+        self.resume(170)
+        self.plan(205)
         self.device(2, 6, 14)
         self.device(1, 7, 14)
         self.device(3, 8, 15)
@@ -116,26 +123,27 @@ class Play:
         self.grid(19, 10, 20, 11)
         self.grid(21, 12, 22, 12)
         self.wheel(1)
-        self.resume(125)
-        self.plan(190)
+        self.resume(205)
+        self.shots.update(self.start + s * 30 for s in (230, 243, 248, 252, 260))
+        self.plan(315)
         self.wheel(-1)
         self.device(2, 16, 10)
         self.device(1, 16, 11)
         self.device(3, 16, 12)
-        self.device(4, 8, 13)
         self.key("1")
-        self.grid(22, 20)
+        self.wheel(-1)
+        self.grid(19, 23, 20, 24, True)
+        self.grid(23, 21, 24, 22, True)
         self.wheel(1)
-        self.resume(190)
+        self.key("Home")
+        self.resume(315)
+        self.plan(390)
+        self.device(4, 8, 13)
+        self.wheel(1)
+        self.resume(390)
         self.shots.update(
             self.start + s * 30
             for s in (
-                195,
-                230,
-                243,
-                248,
-                252,
-                260,
                 435,
                 490,
                 500,
@@ -178,6 +186,7 @@ class Play:
             previous=previous,
             pack=pack,
             title=True,
+            opening="valbois",
             extra=["--DM_DIRECT=1", *extra],
             timeout=180,
             live=live,

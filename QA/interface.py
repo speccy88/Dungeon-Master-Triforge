@@ -24,12 +24,13 @@ def corners(name, pack):
     for zoom in [3, 2]:
         if zoom == 2:
             p.wheel(-1)
-        for x, y in [(0, 0), (31, 0), (31, 31), (0, 31), (16, 16)]:
-            p.click(1120 + x * 4 + 2, 95 + y * 4 + 2, show=True)
+        for x, y in [(0, 0), (63, 0), (63, 63), (0, 63), (32, 32)]:
+            offset = {0: -44, 63: 44, 32: 1}
+            p.click(83 + offset[x], 641 + offset[y], show=True)
             # Au zoom normal la zone du terrain mesure 426 × 240 pixels logiques.
             left, right, top, bottom = (292, 988, 168, 516) if zoom == 3 else (284, 996, 160, 524)
-            sx = {0: left, 31: right, 16: 640}[x]
-            sy = {0: top, 31: bottom, 16: 360}[y]
+            sx = {0: left, 63: right, 32: 640}[x]
+            sy = {0: top, 63: bottom, 32: 360}[y]
             p.click(sx, sy, show=True)
             p.mouse.append(f"{p.f}-{p.f+1}:340,371:R")
             p.snapshot(6)
@@ -59,8 +60,8 @@ def mouse(name, pack):
     p.shots.update([271, 290, 304, 319, 335, 346, 357, 370])
     p.f = 384
     p.key("1")
-    p.click(148, 673, show=True)
-    p.click(531, 292, show=True)
+    p.click(350, 598, show=True)
+    p.click(334, 667, show=True)
     p.grid(10, 17, 13, 19, True)
     p.key("B")
     p.grid(11, 17, 12, 17, True)
@@ -76,12 +77,12 @@ def mouse(name, pack):
     assert len(re.findall("ordre Dorm ", report)) == 12
     assert len(re.findall("ordre Cancel ", report)) == 4
     assert len(re.findall("ordre Dig ", report)) == 4, report[-1500:]
-    assert "ordre Priority 20,14" in report
+    assert "ordre Priority 36,30" in report
 
 
 def pad(name, pack):
     p = Play()
-    p.mouse = ["175:832,264", "220:832,264"]
+    p.mouse = ["227:832,264"]
     p.pad = ["0:0-1120:"]
 
     def press(a, b, btn):

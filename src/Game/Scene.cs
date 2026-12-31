@@ -19,12 +19,13 @@ public sealed partial class Scene
         ox = view.X0;
         oy = view.Y0;
         tick = mine.S.Time * 6 + sub;
-        int x0 = Math.Max(0, ox), x1 = Math.Min(512, img.W + ox);
-        if (ox < 0 || oy < 0 || ox + img.W > 512 || oy + img.H > 512)
+        int x0 = Math.Max(0, ox), x1 = Math.Min(Pixels, img.W + ox);
+        if (ox < 0 || oy < 0 || ox + img.W > Pixels || oy + img.H > Pixels)
             Array.Fill(img.Bits, RGB(0x110e1c));
-        for (int y = Math.Max(oy, 0); y < Math.Min(512, img.H + oy); y++)
-            Array.Copy(ground.Bits, y * 512 + x0, img.Bits, (y - oy) * img.W + x0 - ox, x1 - x0);
+        for (int y = Math.Max(oy, 0); y < Math.Min(Pixels, img.H + oy); y++)
+            Array.Copy(ground.Bits, y * Pixels + x0, img.Bits, (y - oy) * img.W + x0 - ox, x1 - x0);
         Embers();
+        Atmosphere();
         int wx = SX(Centre), wy = SY(Centre);
         foreach (int p in veins)
         {
@@ -38,11 +39,25 @@ public sealed partial class Scene
         }
         foreach (int p in lights)
             Lamp(SX(p), SY(p) + 5, p, false);
-        if (mine.C[At(15, 13)] is { Room: Room.None, Device: Device.None })
+        if (mine.C[NearWell(-1, -3)] is { Room: Room.None, Device: Device.None })
             Lamp(wx - 24, wy - 44, 132, true);
-        if (mine.C[At(17, 13)] is { Room: Room.None, Device: Device.None })
+        if (mine.C[NearWell(1, -3)] is { Room: Room.None, Device: Device.None })
             Lamp(wx + 24, wy - 44, 327, true);
         Well(wx, wy, false);
+        foreach (var z in mine.S.People)
+        {
+            if (z.Role != Role.Zelda || z.Act != Act.Windup)
+                continue;
+            int phase = (tick / 4) % 3;
+            foreach (int p in mine.LightBlade(z))
+            {
+                int x = SX(p), y = SY(p);
+                img.Rect(x - 7, y - 7, 15, 15, Amber, 75 + 27 * phase);
+                img.Frame(x - 7, y - 7, 15, 15, phase == 2 ? Light : Gold);
+                img.Line(x - 4, y - 4, x + 4, y + 4, Gold);
+                img.Line(x + 4, y - 4, x - 4, y + 4, Gold);
+            }
+        }
         elements.Clear();
         foreach (int p in props)
             elements.Add(new(SX(p), SY(p) + 6, 0, Tile: p));
@@ -67,7 +82,7 @@ public sealed partial class Scene
                 x += shift * (Y(u.Prev) - Y(u.Pos));
                 y += shift * (X(u.Pos) - X(u.Prev));
             }
-            if (u.Act == Act.Emerge)
+            if (u.Act == Act.Emerge && u.Role != Role.Phantom)
             {
                 int age = Math.Clamp(tick - u.Born * 6, 0, 96);
                 x = wx + (x - wx) * Math.Max(0, age - 53) / 43;
@@ -117,6 +132,15 @@ public sealed partial class Scene
             if (c.Cracks != 0)
                 Crack(x, y, c.Cracks);
             Hatch(x, y, c.Job.Urgent ? Gold : Mint, false);
+            var (done, total) = mine.Progress(c);
+            if (done > 0 && total >= Hz)
+            {
+                int width = Math.Clamp(12 * done / total, 1, 12);
+                img.Rect(x - 7, y + 4, 14, 3, Ink);
+                img.Rect(x - 6, y + 5, 12, 1, RGB(0x4d4140));
+                img.Rect(x - 6, y + 5, width, 1, c.Land == Ground.Ore ? Gold : Mint);
+                img.Dot(x + width - 7, y + 5, Light);
+            }
             if (c.Job.What == Tool.Turret)
                 Arrow(x, y, c.Job.Direction, Gold);
         }
@@ -136,9 +160,12 @@ public sealed partial class Scene
             if (Mine.PowerLane(tool) >= 0)
                 PowerTarget(cursor, Mine.PowerLane(tool));
             int x = SX(cursor), y = SY(cursor);
+            bool validSite = !Valid(anchor) && mine.Check(cursor, tool).Ok;
             if (Valid(anchor))
                 foreach (var (p, chk) in mine.Preview(anchor, cursor, tool))
                 {
+                    if (p == cursor)
+                        validSite = chk.Ok;
                     Hatch(SX(p), SY(p), chk.Ok ? Mint : Blood, !chk.Ok);
                 }
             if (tool == Tool.Turret || mine.C[cursor].Device == Device.Turret)
@@ -153,7 +180,7 @@ public sealed partial class Scene
                     Arrow(SX(p), SY(p), d, Gold);
                 }
             }
-            uint color = tool == Tool.Inspect ? Gold : mine.Check(cursor, tool).Ok ? Mint : Blood;
+            uint color = tool == Tool.Inspect ? Gold : validSite ? Mint : Blood;
             for (int i = -1; i <= 1; i += 2)
                 for (int j = -1; j <= 1; j += 2)
                 {
@@ -206,14 +233,26 @@ public sealed partial class Scene
         bool moving = age < a.Steps * 6, hit = a.Swing > mine.S.Time;
         bool sleeping = a.Act == Act.Sleep && a.Pos == a.Bed;
         int pose = moving ? tick / 7 + a.Id : hit ? 2 : (tick / 30 + a.Id) % 2;
+        if (a.Role is Role.Knight or Role.Sapper or Role.Zelda)
+            pose = (a.Face == 0 ? 4 : 0) + (a.Act == Act.Windup ? 3 : hit ? 2 : moving ? pose % 2 : 0);
+        bool phantom = a.Role == Role.Phantom;
+        if (phantom)
+            pose = PhantomArt.Frame(a.Face, tick, moving, a.Swing * 6 - tick);
         bool hero = a.Role == Role.Hero;
         Pixel pic = hero ? recipes.Champion(a.Face, moving, hit, a.Exposed > mine.S.Time - 1, tick / (moving ? 5 : 3)) :
             recipes.Frame(a.Role.ToString(), pose);
-        int hop = moving ? (int)(Math.Sin(Math.PI * age / (a.Steps * 6)) * 2) : 0;
+        int hop = moving && !phantom ? (int)(Math.Sin(Math.PI * age / (a.Steps * 6)) * 2) : 0;
         if (a.Role == Role.Scout)
             hop += 4 + (int)(2 * Math.Cos(tick * .17));
+        // Separate the two silhouettes in a north/south duel. Both feet
+        // remain on the actual battle tiles, keeping hit testing unambiguous.
+        int north = Next(a.Pos, 0), south = Next(a.Pos, 2);
+        bool stacked = Valid(north) && mine.AtCell[north] != null;
+        if (!moving && !stacked && Valid(south) && mine.AtCell[south] is { } foe && foe.Human != a.Human
+            && (phantom || foe.Role == Role.Phantom))
+            hop += 7;
         int dy = y - pic.H + pic.Overhang - hop + (hit ? 1 : 0), dx = x - pic.W / 2;
-        if (a.Act == Act.Windup)
+        if (a.Act == Act.Windup && a.Role != Role.Zelda)
         {
             img.Oval(x, y - 4, 29, 15, Blood, 63);
             for (int j = 0; j < 22; j++)
@@ -257,6 +296,8 @@ public sealed partial class Scene
         }
         else
             img.Paste(pic, dx, dy, flip, 256, flash);
+        if (phantom)
+            PhantomGlow(a, x, y, dy, stacked);
         int sign = a.Face == 1 ? 1 : -1;
         if (a.Role == Role.Sapper || a.Worker && a.Act is Act.Dig or Act.Build or Act.Claim || a.Act is Act.Craft or Act.Train)
         {
@@ -274,7 +315,7 @@ public sealed partial class Scene
             img.Oval(x + sign * 4, y - 9 + tick / 6 % 2, 4, 3, Bone);
             img.Dot(x + sign * 5, y - 11, Blood);
         }
-        if (a.Role == Role.Hero)
+        if (a.Champion)
         {
             int top = dy - 6;
             img.Line(x - 5, top, x - 3, top + 4, Gold);
@@ -282,7 +323,7 @@ public sealed partial class Scene
             img.Line(x, top, x + 3, top + 4, Gold);
             img.Line(x + 3, top + 4, x + 5, top, Gold);
             img.Rect(x - 4, top + 4, 9, 1, Gold);
-            if (a.Act == Act.Windup || a.Swing > mine.S.Time || a.Exposed > mine.S.Time)
+            if (hero && (a.Act == Act.Windup || a.Swing > mine.S.Time || a.Exposed > mine.S.Time))
             {
                 double q = a.Act == Act.Windup ? -Math.PI / 2 : tick * .21;
                 int ax = x + 4 * sign, ay = y - 7, bx = ax + (int)(13 * Math.Cos(q)), by = ay + (int)(13 * Math.Sin(q));
@@ -291,11 +332,8 @@ public sealed partial class Scene
                 img.Line(ax, ay - 1, bx, by - 1, Light);
                 img.Rect(ax - 2, ay, 5, 2, Gold);
             }
-            if (a.Protect > mine.S.Time)
-            {
-                img.Oval(x + sign * 5, y - 9, 5, 6, Mint);
-                img.Oval(x + sign * 5, y - 9, 4, 5, Teal);
-            }
+            if (hero && a.Face != 0)
+                RoyalArt.LinkShield(img, x - sign * 5, y - 8, a.Protect > mine.S.Time);
         }
         // Une pointe pour les assaillants, un anneau ajouré pour les habitants.
         if (a.Human)
@@ -317,7 +355,13 @@ public sealed partial class Scene
             }
         }
         int health = mine.Data(a).Vie;
-        if (a.Hp < health || a.Human)
+        if (phantom && stacked)
+        {
+            int height = Math.Max(1, a.Hp * 13 / health);
+            img.Rect(x - 17, y - 23, 3, 15, Ink);
+            img.Rect(x - 16, y - 9 - height, 1, height, Mint);
+        }
+        else if (a.Hp < health || a.Human)
         {
             img.Rect(x - 8, dy - 3, 16, 3, Ink);
             img.Rect(x - 7, dy - 2, Math.Max(1, a.Hp * 14 / health), 1, a.Human ? Blood : Mint);

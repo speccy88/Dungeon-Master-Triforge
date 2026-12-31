@@ -92,6 +92,14 @@ def player():
         name = "Dungeon-Master-Guide-" + lang + ".pdf"
         entries.append((ROOT / "output/pdf" / name, "Dungeon Master/" + name))
     entries.append((ROOT / "docs/Installation.txt", "Dungeon Master/Installation.txt"))
+    trial = DIST / VERSION
+    command = "Try Phantom Knight.command"
+    if (trial / command).is_file():
+        for filename in (command, "Practice/phantom_trial.py"):
+            script = trial / filename
+            check(sha(script) == sha(ROOT / "scripts" / script.name), "Rebuild the practice launcher")
+            entries.append((script, "Dungeon Master/" + filename))
+        entries.append((trial / "Practice/Valbois.json", "Dungeon Master/Practice/Valbois.json"))
     bundle(PLAYER, entries)
 
 
@@ -116,8 +124,16 @@ def sources():
         "Package/banner.png",
         "Package/icon.png",
         "Package/package.json",
-        "Content/valbois.map",
-        "Content/rift.map",
+        "Content/campaign.json",
+        "Content/medal.png",
+        "Content/light.png",
+        "Content/shadow.png",
+        "Content/creatures.png",
+        "Content/surface.png",
+        "Content/phantom.png",
+        "docs/Landscape-art.md",
+        "docs/Guide-preview-EN.jpg",
+        "docs/Guide-preview-FR.jpg",
         "Content/recettes.json",
         "Content/equilibre.json",
         "docs/Opening.svg",
@@ -127,11 +143,14 @@ def sources():
         "scripts/Info.plist",
         "scripts/Launcher.swift",
         "scripts/mac_app.sh",
+        "scripts/Try Phantom Knight.command",
+        "scripts/phantom_trial.py",
         "scripts/profile.py",
         "scripts/settings.json",
         "QA/Checks.csproj",
     ]
-    for pattern in ["src/Core/*.cs", "src/Game/*.cs", "QA/*.cs", "QA/*.py"]:
+    for pattern in ["Content/*.map", "src/Core/*.cs", "src/Game/*.cs", "QA/*.cs", "QA/*.py",
+                    "docs/guide/*.png", "docs/guide/*.jpg"]:
         files.extend(str(f.relative_to(ROOT)) for f in ROOT.glob(pattern))
     bundle(SOURCE, [(ROOT / name, "ValboisDungeon/" + name) for name in files])
 
@@ -148,9 +167,15 @@ if __name__ == "__main__":
         sources()
     if not options.only:
         with (DIST / f"SHA256SUMS-{VERSION}.txt").open("w") as sums:
+            # Keep the guides used by earlier checksums intact when packaging a new version.
+            exports = [DIST / PACKAGE, PLAYER, SOURCE]
             for lang in ("EN", "FR"):
                 name = f"Dungeon-Master-Guide-{lang}.pdf"
-                (DIST / name).write_bytes((ROOT / "output/pdf" / name).read_bytes())
-            for file in (DIST / PACKAGE, PLAYER, SOURCE, DIST / "Dungeon-Master-Guide-EN.pdf",
-                         DIST / "Dungeon-Master-Guide-FR.pdf"):
-                print(sha(file), file.name, sep="  ", file=sums)
+                guide = DIST / VERSION / name
+                guide.write_bytes((ROOT / "output/pdf" / name).read_bytes())
+                exports.append(guide)
+            exports.extend(kit for kit in (DIST / "Dungeon-Master-Portraits.zip",
+                           DIST / "Dungeon-Master-Logo.zip", DIST / "Dungeon-Master-Phantom-Knight.zip",
+                           DIST / VERSION / "Phantom-Knight-gameplay.mp4") if kit.is_file())
+            for file in exports:
+                print(sha(file), file.relative_to(DIST).as_posix(), sep="  ", file=sums)

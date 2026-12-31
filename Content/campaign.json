@@ -1,0 +1,94 @@
+{
+  "Woods": [
+    {"À":210,"Groupes":1,"Rangs":["Foot","Foot","Foot"]},
+    {"À":390,"Groupes":1,"Rangs":["Foot","Bow","Foot","Knight","Foot"]}
+  ],
+  "Kakariko": [
+    {"À":220,"Groupes":1,"Rangs":["Foot","Bow","Foot","Foot"]},
+    {"À":400,"Groupes":1,"Rangs":["Sapper","Foot","Foot","Foot","Bow","Foot"]},
+    {"À":580,"Groupes":2,"Rangs":["Knight","Foot","Sapper","Foot","Bow","Foot","Knight"]}
+  ],
+  "Desert": [
+    {"À":210,"Groupes":1,"Rangs":["Foot","Foot","Bow","Foot"]},
+    {"À":395,"Groupes":2,"Rangs":["Sapper","Bow","Foot","Foot","Sapper","Foot","Foot"]},
+    {"À":560,"Groupes":2,"Rangs":["Knight","Sapper","Flail","Foot","Bow","Knight","Bow","Foot"]}
+  ],
+  "Swamp": [
+    {"À":210,"Groupes":1,"Rangs":["Foot","Bow","Foot","Foot","Foot"]},
+    {"À":390,"Groupes":2,"Rangs":["Sapper","Knight","Foot","Bow","Foot","Bow","Foot"]},
+    {"À":570,"Groupes":2,"Rangs":["Flail","Sapper","Knight","Foot","Foot","Bow","Bow","Foot","Knight"]}
+  ],
+  "Lake": [
+    {"À":210,"Groupes":1,"Rangs":["Foot","Bow","Foot","Bow","Foot"]},
+    {"À":390,"Groupes":2,"Rangs":["Knight","Bow","Foot","Sapper","Foot","Bow","Knight","Foot"]},
+    {"À":570,"Groupes":3,"Rangs":["Flail","Foot","Sapper","Knight","Foot","Foot","Bow","Knight","Bow","Bow"]}
+  ],
+  "Eastern": [
+    {"À":210,"Groupes":1,"Rangs":["Foot","Foot","Bow","Foot"]},
+    {"À":395,"Groupes":1,"Rangs":["Knight","Bow","Bow","Sapper","Foot","Bow"]},
+    {"À":570,"Groupes":2,"Rangs":["Flail","Bow","Knight","Foot","Foot","Bow","Knight","Bow"]},
+    {"À":735,"Groupes":2,"Rangs":["Knight","Knight","Bow","Flail","Foot","Sapper","Bow","Knight","Bow","Bow"]}
+  ],
+  "Falls": [
+    {"À":205,"Groupes":1,"Rangs":["Foot","Foot","Bow","Foot","Foot"]},
+    {"À":390,"Groupes":2,"Rangs":["Sapper","Knight","Foot","Bow","Bow","Foot","Foot"]},
+    {"À":570,"Groupes":2,"Rangs":["Flail","Foot","Bow","Foot","Sapper","Knight","Bow","Knight","Foot"]},
+    {"À":750,"Groupes":3,"Rangs":["Sapper","Knight","Bow","Knight","Flail","Foot","Bow","Knight","Bow","Knight","Bow"]}
+  ],
+  "Mountain": [
+    {"À":190,"Groupes":1,"Rangs":["Foot","Bow","Foot","Foot","Bow"]},
+    {"À":370,"Groupes":2,"Rangs":["Flail","Sapper","Foot","Bow","Foot","Knight","Bow","Foot"]},
+    {"À":550,"Groupes":3,"Rangs":["Knight","Knight","Sapper","Sapper","Foot","Bow","Foot","Bow","Knight","Bow"]},
+    {"À":730,"Groupes":3,"Rangs":["Flail","Knight","Sapper","Flail","Foot","Bow","Knight","Bow","Knight","Foot","Bow","Knight"]}
+  ],
+  "Castle": [
+    {"À":215,"Groupes":1,"Rangs":["Knight","Foot","Bow","Foot","Foot"]},
+    {"À":425,"Groupes":2,"Rangs":["Sapper","Knight","Foot","Bow","Foot","Bow","Sapper","Foot"]},
+    {"À":635,"Groupes":2,"Rangs":["Knight","Sapper","Flail","Knight","Foot","Bow","Knight","Bow","Bow","Foot","Knight"]},
+    {"À":845,"Groupes":3,"Rangs":["Hero","Flail","Sapper","Zelda","Foot","Knight","Bow","Knight","Bow","Foot","Bow","Knight"]}
+  ],
+  "Skull": [
+    {"À":165,"Groupes":1,"Rangs":["Sapper","Foot","Bow","Foot","Foot"]},
+    {"À":315,"Groupes":2,"Rangs":["Knight","Foot","Bow","Sapper","Foot","Bow","Foot"]}
+  ],
+  "Outcasts": [
+    {"À":165,"Groupes":2,"Rangs":["Sapper","Sapper","Foot","Foot","Bow","Foot"]},
+    {"À":315,"Groupes":2,"Rangs":["Sapper","Flail","Bow","Knight","Bow","Foot","Sapper","Knight","Foot"]}
+  ],
+  "Mire": [
+    {"À":165,"Groupes":1,"Rangs":["Foot","Foot","Bow","Bow","Foot","Knight"]},
+    {"À":315,"Groupes":2,"Rangs":["Knight","Sapper","Bow","Foot","Foot","Bow","Knight"]},
+    {"À":465,"Groupes":2,"Rangs":["Knight","Flail","Foot","Sapper","Knight","Bow","Foot","Knight","Bow"]}
+  ],
+  "Floodgate": [
+    {"À":165,"Groupes":2,"Rangs":["Foot","Foot","Bow","Foot","Foot","Knight"]},
+    {"À":315,"Groupes":2,"Rangs":["Sapper","Foot","Sapper","Bow","Foot","Knight","Bow"]},
+    {"À":465,"Groupes":3,"Rangs":["Knight","Foot","Flail","Knight","Sapper","Bow","Bow","Foot","Knight"]}
+  ],
+  "Ice": [
+    {"À":165,"Groupes":2,"Rangs":["Foot","Knight","Bow","Bow","Foot","Foot"]},
+    {"À":315,"Groupes":2,"Rangs":["Knight","Sapper","Bow","Bow","Foot","Bow","Knight","Foot"]},
+    {"À":465,"Groupes":3,"Rangs":["Flail","Knight","Sapper","Bow","Foot","Knight","Foot","Bow","Knight","Bow"]}
+  ],
+  "Darkness": [
+    {"À":165,"Groupes":2,"Rangs":["Knight","Knight","Foot","Bow","Foot","Foot"]},
+    {"À":315,"Groupes":3,"Rangs":["Knight","Bow","Knight","Sapper","Foot","Knight","Bow","Foot"]},
+    {"À":465,"Groupes":3,"Rangs":["Knight","Flail","Knight","Foot","Bow","Sapper","Foot","Knight","Knight","Bow"]}
+  ],
+  "Omen": [
+    {"À":165,"Groupes":2,"Rangs":["Sapper","Foot","Bow","Knight","Bow","Foot"]},
+    {"À":315,"Groupes":3,"Rangs":["Sapper","Flail","Knight","Foot","Bow","Knight","Bow","Foot"]},
+    {"À":465,"Groupes":3,"Rangs":["Flail","Knight","Bow","Knight","Bow","Foot","Sapper","Bow","Knight","Foot","Foot"]}
+  ],
+  "Turtle": [
+    {"À":165,"Groupes":2,"Rangs":["Flail","Foot","Bow","Knight","Bow","Foot"]},
+    {"À":315,"Groupes":3,"Rangs":["Knight","Sapper","Flail","Bow","Foot","Bow","Sapper","Knight","Foot"]},
+    {"À":465,"Groupes":3,"Rangs":["Knight","Foot","Knight","Bow","Flail","Sapper","Knight","Knight","Bow","Bow","Foot","Knight"]}
+  ],
+  "Pyramid": [
+    {"À":180,"Groupes":2,"Rangs":["Knight","Knight","Foot","Foot","Bow","Foot","Bow"]},
+    {"À":340,"Groupes":3,"Rangs":["Knight","Sapper","Flail","Knight","Foot","Bow","Sapper","Knight","Bow"]},
+    {"À":500,"Groupes":3,"Rangs":["Knight","Bow","Knight","Sapper","Flail","Knight","Foot","Bow","Knight","Foot","Bow"]},
+    {"À":660,"Groupes":3,"Rangs":["Hero","Flail","Knight","Zelda","Knight","Sapper","Foot","Bow","Knight","Bow","Foot","Foot","Bow"]}
+  ]
+}

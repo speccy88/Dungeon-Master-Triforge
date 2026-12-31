@@ -7,9 +7,9 @@ partial class Checks
         s.Favoured = Role.Sentinel;
         Do(Tool.Dorm, 10, 17, 13, 18);
         Do(Tool.Coop, 19, 17, 22, 17);
-        Run(26, () => s.People.Any(u => u.Role == Role.Sentinel));
+        Run(35, () => s.People.Any(u => u.Role == Role.Sentinel));
         var a = s.People.Single(u => u.Resident);
-        Assert(a.Act == Act.Emerge && a.Bed >= 0 && Rim(a.Pos) && s.Time == 250);
+        Assert(a.Act == Act.Emerge && a.Bed >= 0 && Rim(a.Pos) && s.Time == m.R.Arrivée * Hz);
         Run(3, () => a.Act == Act.Home);
         Run(15, () => a.Pos == a.Bed);
         Assert(a.Bird == 0 && a.Meals == 0);
@@ -51,14 +51,14 @@ partial class Checks
     void BlockedWell()
     {
         Do(Tool.Dorm, 10, 17, 13, 18);
-        Run(24);
+        Run(m.R.Arrivée - 1);
         foreach (int q in Ring)
         {
             var u = m.AtCell[q] ?? m.Spawn(Role.Miner, q);
             u.Stun = 500;
         }
         Run(3);
-        Assert(s.NextGuest == 250 && !s.People.Any(u => u.Resident));
+        Assert(s.NextGuest == m.R.Arrivée * Hz && !s.People.Any(u => u.Resident));
         var a = m.AtCell[Ring[1]];
         m.Hurt(a, 500, Centre);
         m.Step();
@@ -68,32 +68,33 @@ partial class Checks
     void Specialists()
     {
         Prepare();
-        AtTime(231);
+        AtTime(450);
         foreach (var role in Enum.GetValues<Role>().Where(r => r <= Role.Warden))
             Assert(s.People.Any(a => a.Role == role), $"famille {role} absente");
         Assert(m.Detection && m.SlowSeal && s.Lessons > 0 && s.Manufactured == 7);
         var giant = s.People.First(u => u.Role == Role.Giant);
-        Assert(giant.Bed2 >= 0 && giant.Meals == 2);
+        Assert(giant.Bed2 >= 0 && giant.Meals >= 2);
         Assert(s.People.Any(u => u.Role == Role.Mage && u.Meals > 0));
         Assert(m.Count(Room.Treasury) == 8 && m.Count(Room.Yard) == 2 && m.Count(Room.Forge) == 1 && m.Count(Room.Archive) == 1);
         Run(45, () => m.WorkSites.Count == 0);
-        Assert(c[At(16, 10)].Ammo == 3 && c[At(16, 11)].Device == Device.Door && c[At(16, 12)].Ammo == 8 && c[At(8, 13)].Ammo == 4);
+        Assert(c[Plot(16, 10)].Ammo == 3 && c[Plot(16, 11)].Device == Device.Door && c[Plot(16, 12)].Ammo == 8 && c[Plot(8, 13)].Ammo == 4);
     }
     void Craft()
     {
         Do(Tool.Dorm, 10, 17, 13, 18);
-        Assert(!m.Check(At(8, 14), Tool.Spikes).Ok);
+        Assert(!m.Check(Plot(8, 14), Tool.Spikes).Ok);
         Do(Tool.Forge, 14, 18, 15, 19);
-        Run(17);
-        Assert(m.Check(At(8, 14), Tool.Spikes).Text == "Atelier sans artisan");
+        Do(Tool.Dig, 20, 14);
+        Run(23);
+        Assert(m.Check(Plot(8, 14), Tool.Spikes).Text == "Atelier sans artisan");
         Run(11);
         Assert(s.People.Any(u => u.Role == Role.Smith));
         s.NoGuests = true;
-        int p = At(8, 14);
+        int p = Plot(8, 14);
         Do(Tool.Spikes, 8, 14);
-        Assert(s.Reserved == 16 && c[p].Device == Device.None);
+        Assert(s.Reserved == 18 && c[p].Device == Device.None);
         Run(30, () => c[p].Job is { Box: >= 0 });
-        Assert(c[p].Device == Device.None && s.Reserved == 16);
+        Assert(c[p].Device == Device.None && s.Reserved == 18);
         Run(20, () => s.People.Any(u => u.Crate == p));
         Restore();
         var carrier = s.People.Single(u => u.Crate == p);
@@ -106,21 +107,21 @@ partial class Checks
         c[p].Ammo = 0;
         Run(25, () => c[p].Ammo == 3);
         Do(Tool.Door, 7, 14);
-        Run(30, () => c[At(7, 14)].Device == Device.Door);
-        Assert(!m.ToggleDoor(At(7, 14)), "verrouillage sur le porteur");
-        Run(12, () => m.AtCell[At(7, 14)] == null);
-        Assert(m.ToggleDoor(At(7, 14)) && !c[At(7, 14)].Pass);
-        Assert(m.ToggleDoor(At(7, 14)) && c[At(7, 14)].Pass);
+        Run(30, () => c[Plot(7, 14)].Device == Device.Door);
+        Assert(!m.ToggleDoor(Plot(7, 14)), "verrouillage sur le porteur");
+        Run(12, () => m.AtCell[Plot(7, 14)] == null);
+        Assert(m.ToggleDoor(Plot(7, 14)) && !c[Plot(7, 14)].Pass);
+        Assert(m.ToggleDoor(Plot(7, 14)) && c[Plot(7, 14)].Pass);
         s.Well -= 36;
         s.Hit += 36;
-        var preview = m.Preview(At(15, 15), At(17, 17), Tool.Fix).ToArray();
+        var preview = m.Preview(Plot(15, 15), Plot(17, 17), Tool.Fix).ToArray();
         Assert(preview.Length == 9 && preview.Count(z => z.Check.Ok) == 1 && preview.Sum(z => z.Check.Price) == 4);
         Do(Tool.Fix, 16, 16);
-        Assert(!m.OrderAt(At(17, 17), Tool.Fix).Ok && s.Reserved == 4);
+        Assert(!m.OrderAt(Plot(17, 17), Tool.Fix).Ok && s.Reserved == 4);
         Run(20, () => s.Well == 300);
-        Assert(s.Spent == 32 + 32 + 16 + 14 + 4 && s.Manufactured == 3 && s.Hit == 36);
+        Assert(s.Spent == 32 + 56 + 18 + 16 + 4 + m.R.Salaire * ((s.Time - s.People.Single(u => u.Resident).Born) / (Hz * m.R.Paie)) && s.Manufactured == 3 && s.Hit == 36);
         Do(Tool.Wall, 6, 14);
-        Run(30, () => c[At(6, 14)].Braced);
-        Assert(c[At(6, 14)].Hp == 120 && s.Reserved == 0);
+        Run(30, () => c[Plot(6, 14)].Braced);
+        Assert(c[Plot(6, 14)].Hp == 120 && s.Reserved == 0);
     }
 }

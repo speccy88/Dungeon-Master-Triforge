@@ -56,6 +56,19 @@ public sealed class Recipes
         {
             string key = pair.Name;
             var spec = pair.Value;
+            if (spec[0].GetString() == "PhantomKnight")
+            {
+                Poses[key] = PhantomArt.Poses();
+                Sizes.Add($"{key} {Poses[key].Length} poses");
+                continue;
+            }
+            // Hand-drawn guard and Zelda poses are packaged as drawing instructions.
+            // They are always available, including in the asset diagnostic.
+            if (spec[0].GetString() is "RoyalZelda" or "RoyalLancer" or "RoyalCaptain")
+            {
+                Poses[key] = RoyalArt.Poses(Enum.Parse<Role>(key));
+                continue;
+            }
             List<Pixel> set = [];
             try
             {
@@ -197,7 +210,7 @@ public sealed class Recipes
     {
         var p = new Pixel(16, 18);
         uint body = RGB(key == "Cucco" ? 0xffecd5 : key == "Hero" ? 0xff596a : 0x56c3ae);
-        if (Enum.TryParse<Role>(key, out var role) && role >= Role.Foot)
+        if (Enum.TryParse<Role>(key, out var role) && role is >= Role.Foot and <= Role.Zelda)
             body = RGB(role == Role.Hero ? 0xffc052 : 0xda5962);
         if (key is "Blue" or "Red")
         {

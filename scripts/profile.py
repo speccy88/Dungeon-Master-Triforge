@@ -5,12 +5,14 @@ import argparse, hashlib, json, os, shutil, subprocess, sys, tempfile, zipfile
 BASE = Path(__file__).resolve().parents[1]
 TF = Path.home() / 'Library/Application Support/Triforge'
 ENGINE = Path('/Applications/Triforge.app/Contents/Resources/Triforge/Triforge')
-PROFILE = TF / 'Profiles/dungeon-master-1-1'
+PROFILE = TF / 'Profiles/dungeon-master-1-3'
 ID = 'ValboisDungeon'
-VERSION = '1.1.0'
+VERSION = '1.3.0'
 PACKAGE = 'Dungeon-Master-' + VERSION + '.tfmod'
 NAME = 'Dungeon Master'
-FILES = {'Content/equilibre.json', 'Content/recettes.json', 'Content/valbois.map', 'Content/rift.map',
+FILES = {'Content/medal.png', 'Content/light.png', 'Content/shadow.png', 'Content/campaign.json', 'Content/equilibre.json',
+         'Content/creatures.png', 'Content/surface.png', 'Content/phantom.png',
+         *('Content/'+name+'.map' for name in 'woods kakariko desert swamp lake eastern falls mountain castle'.split()), 'Content/recettes.json', 'Content/valbois.map', 'Content/rift.map',
          'ValboisDungeon.dll', 'ValboisDungeon.pdb', 'package/banner.png', 'package/icon.png'}
 
 def require(ok, msg):
@@ -30,7 +32,7 @@ def verify(archive):
         manifest = json.loads(package.read('mod.json'))
         require((manifest['id'],manifest['name'],manifest['version'],manifest['entry']) ==
                 (ID,NAME,VERSION,ID+'.dll'), 'Unexpected mod identity or version.')
-        require(manifest['api'] == '14.33' and manifest['built']['optimized'], 'This package requires a different Triforge API.')
+        require(manifest['api'] == '14.41' and manifest['built']['optimized'], 'This package requires a different Triforge API.')
         require(set(manifest['files']) == FILES and not manifest['screenshots'] and
                 not manifest['dependencies'], 'This package requires additional files.')
         for f in FILES:
@@ -41,7 +43,7 @@ def verify(archive):
     return manifest
 
 def assets(rom=None):
-    require(ENGINE.is_file(), 'Install Triforge in Applications. Tested with Triforge 1.10.1.')
+    require(ENGINE.is_file(), 'Install Triforge in Applications. Tested with Triforge 1.11.0.')
     choices=[]
     for file in (TF/'LauncherData/roms').glob('*/rom.json'):
         if rom and file.parent.name != rom:
@@ -101,8 +103,8 @@ def install():
     # Le lanceur ignore les dossiers cachés. Une installation interrompue ne remplace aucun profil.
     staging=Path(tempfile.mkdtemp(prefix='.dungeon-master-',dir=PROFILE.parent))
     (staging/'.dungeon-master').write_text(ID+'\n')
-    write_json(staging/'profile.json',{'name':'Dungeon Master 1.1','rom':source.parent.name,
-              'notes':'Dungeon Master · H for help · 9 to switch mines · 0 for the war table · English / français.'})
+    write_json(staging/'profile.json',{'name':'Dungeon Master 1.3','rom':source.parent.name,
+              'notes':'Dungeon Master · 9 for Hyrule · Y for the Magic Mirror · 0 for the war table · H for help · English / français.'})
     conf=json.loads((BASE/'scripts/settings.json').read_bytes())
     conf['controls']['inBackground']=False
     conf['audio'].update(enabled=True, music=False)
@@ -126,20 +128,20 @@ def smoke(source):
     shutil.copyfile(PROFILE/'settings.json',pf/'settings.json')
     (scratch/'raw').mkdir()
     subprocess.run(args(pf,source)+['--DM_DIRECT=1','--DM_LOG=1','--TF_FAST=1','--TF_NOAUDIO=1',
-        '--TF_NOTOASTS=1','--TF_MOUSE=450:832,264;700-708:832,264:L',
-        '--TF_SHOT=-1,112;260;555;1220;1550;2430,'+str(scratch/'raw')],cwd=scratch,check=True,timeout=65)
+        '--TF_NOTOASTS=1','--TF_MOUSE=208:923,653;215-219:923,653:L;222:640,360;450:832,264;700-708:832,264:L',
+        '--TF_SHOT=-1,112;209;260;555;1220;1550;2270;3600,'+str(scratch/'raw')],cwd=scratch,check=True,timeout=65)
     state=json.loads((pf/'saves/mods'/ID/'file1.json').read_bytes())['colonie']
-    require(state['Deposited']==60 and state['Gold']==240 and state['Well']==300 and
+    require(state['Deposited']==30 and state['Gold']==150 and state['Well']==300 and
         '0 substitutions' in (pf/'Mods/mods.log').read_text(),'Profile test failed.')
     (scratch/'resume').mkdir()
     subprocess.run(args(pf,source)+['--DM_DIRECT=1','--DM_LOG=1','--TF_FAST=1','--TF_NOAUDIO=1',
         '--TF_NOTOASTS=1','--TF_SHOT=-1,115;243;601,'+str(scratch/'resume')],
         cwd=scratch,check=True,timeout=45)
     again=json.loads((pf/'saves/mods'/ID/'file1.json').read_bytes())['colonie']
-    require(again['Time']>state['Time'] and again['Gold']==240 and again['Deposited']==60 and
+    require(again['Time']>state['Time'] and again['Gold']==150 and again['Deposited']==30 and
             again['Transit']==again['Loose']==0 and len(again['People'])==4 and
             'reprise ·' in (pf/'Mods/mods.log').read_text(),'Could not resume the test profile.')
-    print('Smoke test passed in a temporary copy. 60 rupees deposited and retained after relaunch.')
+    print('Smoke test passed in a temporary copy. 30 rupees deposited and retained after relaunch.')
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

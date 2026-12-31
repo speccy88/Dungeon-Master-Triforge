@@ -1,41 +1,82 @@
-DUNGEON MASTER 1.1.0  /  TRIFORGE
-Valbois + Ember Rift
+DUNGEON MASTER 1.3.0  /  TRIFORGE
+Two worlds of Hyrule    •    Les deux mondes d’Hyrule
 
 ENGLISH
 
-1. Use an Apple silicon Mac running macOS 13 or later with Python 3.
+1. Use an Apple silicon Mac with macOS 13 or later and Python 3.
    Install Triforge in Applications. In its launcher, add your own
-   unmodified US copy of A Link to the Past. Tested with Triforge 1.10.1.
-2. Unzip the download and open Dungeon Master.app. The app includes the
-   mod and starts slot 1 in a new Dungeon Master 1.1 profile. If the
-   file selector appears, pick your colony or an empty slot.
-3. Press Space to pause. Choose Starter plans to order the first rooms.
-   H opens help, K saves, 9 changes mines and 0 opens the war table.
-   See Dungeon-Master-Guide-EN.pdf for both maps.
+   unmodified US copy of A Link to the Past. Tested with Triforge 1.11.0.
+2. Unzip the download and open Dungeon Master.app. The included mod
+   uses slot 1 in a new Dungeon Master 1.3 profile. If the file selector
+   appears, pick your existing colony or an empty slot.
+3. Select Lost Woods and click Start siege. Open Starter plans. Queue
+   the four jobs. They reserve 116 of your 120 rupees. Wait for the
+   first deposits before choosing a workshop or a library.
+4. Space pauses the game. T changes speed. H opens help and K saves.
+   Click the round minimap to move the camera. The war table (0)
+   shows the paths from all three gates to your well.
+5. The first wave waits for three combat recruits and at least
+   45 seconds of warning. W opens recruitment at the well.
+6. Press 9 for Hyrule. After a victory in the Light World, use Y
+   to defend your buildings in the Dark World. The first win at
+   each reflection earns 5 extra HP for future campaign wells.
+   Valbois and Ember Rift are available under Free play.
 
-The two mines save independently. Quit before launching another profile.
-Earlier profiles are left untouched. Moving the app does not move saves.
-The launcher is signed locally, without Apple notarization. You can also
-install the separate .tfmod in a new, empty profile in Triforge.
+To try the Phantom Knight, leave the Practice folder beside the app
+and open Try Phantom Knight.command. The battle starts paused with
+the summon selected. Click two tiles left and one up from the well,
+then press Space. After eight seconds, click Locate on the knight's
+power card, then Locate in Inspection. Quit to discard this practice
+session. The launcher keeps campaign saves separate.
+
+Only the current colony advances. Quit before opening another profile.
+Your older profiles stay intact. Moving the app does not move saves.
+Open Dungeon-Master-Guide-EN.pdf and click a topic on page 2.
+For first-wave protection, start on page 17. See page 34 for controls.
+The portrait index on page 36 links to every creature in the guide.
+
+The launcher has a local signature without Apple notarization.
+You can also install the separate .tfmod in a new Triforge profile.
 
 FRANÇAIS
 
 1. Utilisez un Mac à puce Apple avec macOS 13 ou plus récent et Python 3.
    Installez Triforge dans Applications. Ajoutez votre propre copie
    américaine non modifiée de A Link to the Past dans son lanceur.
-   Version testée de Triforge 1.10.1.
+   Version testée de Triforge 1.11.0.
 2. Décompressez l’archive et ouvrez Dungeon Master.app. Le mod est inclus.
-   Le lanceur ouvre le premier emplacement du profil Dungeon Master 1.1.
-   Si le choix du fichier apparaît, choisissez la colonie ou une place libre.
-3. Cliquez sur FR pour jouer en français. Espace suspend la partie.
-   Ouvrez Plans de départ pour commander les premières salles. H affiche
-   l’aide, K enregistre, 9 change de mine et 0 ouvre le conseil de guerre.
-   Les deux cartes figurent dans Dungeon-Master-Guide-FR.pdf.
+   Le lanceur ouvre le premier emplacement du profil Dungeon Master 1.3.
+   Si le choix du fichier apparaît, choisissez votre colonie ou une place libre.
+3. Cliquez sur FR, choisissez les Bois Perdus et fondez la colonie.
+   Ouvrez Plans de départ. Les quatre ordres réservent 116 de vos
+   120 rubis. Attendez les premiers dépôts pour choisir entre un
+   atelier et une bibliothèque.
+4. Espace suspend la partie. T change la vitesse. H affiche l’aide et
+   K enregistre. Cliquez sur la boussole pour déplacer la caméra.
+   Le conseil de guerre (0) montre les chemins des trois entrées au puits.
+5. Le premier assaut attend trois combattants et un préavis d’au
+   moins 45 secondes. W ouvre le recrutement au puits.
+6. Appuyez sur 9 pour rejoindre la carte d’Hyrule. Après une victoire
+   dans le Monde de la Lumière, utilisez Y pour défendre vos salles
+   dans les Ténèbres. Chaque reflet conquis donne 5 PV de plus aux
+   prochains puits de campagne. Valbois et la Faille ardente restent
+   disponibles sous Parties libres.
 
-Les deux mines se sauvegardent séparément. Quittez avant de lancer un autre
-profil. Les anciens profils restent intacts. Déplacer l’application ne
-déplace pas les sauvegardes. La signature du lanceur est locale, sans
-notarisation Apple. Vous pouvez aussi installer le fichier .tfmod séparé
-dans un profil vierge de Triforge.
+Pour essayer le chevalier fantôme, laissez le dossier Practice près
+de l’application et ouvrez Try Phantom Knight.command. La partie est
+en pause, invocation sélectionnée. Cliquez sur FR pour le français.
+Visez deux cases à gauche et une au-dessus du puits. Cliquez puis
+appuyez sur Espace. Après huit secondes, cliquez sur Localiser sur
+sa carte puis dans Inspection.
+Fermez le jeu pour finir cet essai sans toucher à votre campagne.
 
-https://github.com/speccy88/Dungeon-Master-Triforge/releases/tag/v1.1.0
+Seule la colonie active avance. Quittez avant de lancer un autre profil.
+Les anciens profils restent intacts. Déplacer l’application ne déplace
+pas les sauvegardes. Dans Dungeon-Master-Guide-FR.pdf, cliquez sur un
+sujet à la page 2. La protection du puits figure en page 17, les commandes
+en page 34 et l’index interactif des portraits en page 36.
+
+La signature du lanceur est locale, sans notarisation Apple. Vous pouvez
+aussi installer le fichier .tfmod séparé dans un profil vierge de Triforge.
+
+https://github.com/speccy88/Dungeon-Master-Triforge

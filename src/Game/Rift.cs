@@ -97,6 +97,7 @@ public sealed partial class Scene
     void BridgeTile(int p)
     {
         int x = X(p) * 16, y = Y(p) * 16;
+        bool timber = mine.S.Realm.Water();
         bool vertical = !Open(Next(p, 1)) && !Open(Next(p, 3));
         ground.Rect(x, y, 16, 16, Ink);
         void Paint(int u, int v, int w, int h, uint c)
@@ -109,9 +110,9 @@ public sealed partial class Scene
         for (int j = 0; j < 4; j++)
         {
             int k = j * 4;
-            Paint(k, 0, 3, 16, RGB(j % 2 == 0 ? 0x685768 : 0x776b7f));
-            Paint(k, 1, 1, 13, RGB(0xb09e99));
-            Paint(k + 2, 2, 1, 13, RGB(0x504458));
+            Paint(k, 0, 3, 16, timber ? RGB(j % 2 == 0 ? 0x98633e : 0x825438) : RGB(j % 2 == 0 ? 0x685768 : 0x776b7f));
+            Paint(k, 1, 1, 13, timber ? RGB(0xdeac62) : RGB(0xb09e99));
+            Paint(k + 2, 2, 1, 13, timber ? RGB(0x553736) : RGB(0x504458));
             Paint(k + 1, 3 + Noise(j, p) % 10, 1, 1, RGB(0x302434));
         }
         for (int d = 0; d < 4; d++)

@@ -10,7 +10,20 @@ public sealed partial class Scene(Recipes recipes)
         Amber = RGB(0xae602c), Teal = RGB(0x179994), Blood = RGB(0xff4656), Bone = RGB(0xe4d8c4);
     static readonly uint[] Channels = [RGB(0xfd9865), RGB(0x64d4ff), RGB(0xe69cfa)];
     static readonly uint[] Borders = [Ink, RGB(0xffc961), RGB(0xe57276), RGB(0xe5c06e), RGB(0xf39250), RGB(0xe35d35), RGB(0xcd87fa)];
-    readonly Pixel ground = new(512, 512);
+    readonly Pixel ground = new(Pixels, Pixels);
+    // Bare tiles are independent of units, furniture and work. Keep the
+    // expensive textured layers when an order only affects a few neighbours.
+    readonly uint[] bare = new uint[Pixels * Pixels];
+    readonly int[] signature = new int[Size];
+    void CopyTile(int p, int x, int y, bool restore)
+    {
+        uint[] read = restore ? bare : ground.Bits, write = restore ? ground.Bits : bare;
+        for (int row = 0; row < 16; row++)
+        {
+            int a = (y + row) * Pixels + x, b = p * 256 + row * 16;
+            Array.Copy(read, restore ? b : a, write, restore ? a : b, 16);
+        }
+    }
     readonly Pixel[] floors = Enum.GetNames<Room>().Select(k => recipes[k]).ToArray();
     readonly List<int> props = [], veins = [], lights = [];
     Mine mine;
@@ -21,17 +34,29 @@ public sealed partial class Scene(Recipes recipes)
     {
         if (mine == world && revision == world.Revision)
             return;
+        if (mine != world)
+        {
+            Array.Fill(signature, -1);
+            SelectRegion(world.S.Realm);
+        }
         mine = world;
         revision = world.Revision;
         props.Clear();
         veins.Clear();
         lights.Clear();
         molten.Clear();
+        water.Clear();
+        motes.Clear();
         spans.Clear();
         for (int p = 0; p < Size; p++)
         {
             int x = X(p) * 16, y = Y(p) * 16, n = Noise(X(p), Y(p));
             var c = mine.C[p];
+            if (c.Land == Ground.Water)
+            {
+                WaterTile(p, x, y);
+                continue;
+            }
             if (c.Land == Ground.Lava)
             {
                 LavaTile(p, x, y);
@@ -57,55 +82,75 @@ public sealed partial class Scene(Recipes recipes)
                     _ => 127
                 };
             }
-            var pic = (!open ? recipes[c.Land == Ground.Stone ? "Stone" : "Earth"] : c.Room != Room.None ? floors[(int)c.Room] :
-                recipes[!c.Owned && c.Land != Ground.Well ? "Passage" : Y(p) <= 13 && Math.Abs(X(p) - 16) <= 2 ? "Terrace" : "Claimed"]);
-            int strength = open ? 218 + n % 29 : cliff ? 242 + n % 24 : 235 + n % 21;
-            for (int j = 0; j < 16; j++)
-                for (int i = 0; i < 16; i++)
+            bool nw = Open(At(X(p) - 1, Y(p) - 1)), ne = Open(At(X(p) + 1, Y(p) - 1));
+            int stamp = (int)c.Land | ((int)c.Room << 3) | (shade << 6) | (c.Owned ? 8192 : 0)
+                | (up ? 16384 : 0) | (right ? 32768 : 0) | (down ? 65536 : 0)
+                | (left ? 131072 : 0) | (nw ? 262144 : 0) | (ne ? 524288 : 0);
+            if (signature[p] == stamp)
+                CopyTile(p, x, y, true);
+            else
+            {
+                var ramp = c.Land switch
                 {
-                    int gx = x + i, gy = y + j;
-                    uint src = pic.Get(open ? gx % 32 : (n % 2 == 0 ? gx % 32 : 31 - gx % 32), gy % 32);
-                    int grain = (Noise(gx, gy) & 7) - 3;
-                    var color = Tint(src, strength);
-                    if (!open)
+                    Ground.Soil or Ground.Ore => earthRamp,
+                    Ground.Stone => stoneRamp,
+                    Ground.Floor when c.Room == Room.None => floorRamp,
+                    _ => null
+                };
+                var pic = (!open ? recipes[c.Land == Ground.Stone ? "Stone" : "Earth"] : c.Room != Room.None ? floors[(int)c.Room] :
+                    recipes[!c.Owned && c.Land != Ground.Well ? "Passage" : Y(p) <= Mid - 3 && Math.Abs(X(p) - Mid) <= 2 ? "Terrace" : "Claimed"]);
+                int strength = open ? 218 + n % 29 : cliff ? 242 + n % 24 : 235 + n % 21;
+                for (int j = 0; j < 16; j++)
+                    for (int i = 0; i < 16; i++)
                     {
-                        color = Add(color, 5, 1, 7);
-                        if (!down && c.Land != Ground.Stone)
-                            color = Mix(color, RGB(0x311d2a), 39);
-                        color = Mix(color, Ink, shade);
-                        if (down)
+                        int gx = x + i, gy = y + j;
+                        uint src = pic.Get(open ? gx % 32 : (n % 2 == 0 ? gx % 32 : 31 - gx % 32), gy % 32);
+                        int grain = (Noise(gx, gy) & 7) - 3;
+                        var color = Tint(src, strength);
+                        if (!open)
                         {
-                            // Un front en relief, ses saillies et son pied sont calculés d'après les quatre voisins.
-                            int lip = 4 + (Noise(gx / 5, gy / 16) & 1);
-                            if (j == lip - 1)
-                                color = Add(color, 67, 44, 21);
-                            if (j == lip)
-                                color = RGB(0x342028);
-                            if (j > lip)
-                                color = Tint(color, Math.Max(62, 249 - 14 * (j - lip)));
-                            if (j == 15)
+                            color = Add(color, 5, 1, 7);
+                            if (!down && c.Land != Ground.Stone)
+                                color = Mix(color, RGB(0x311d2a), 39);
+                            color = Mix(color, Ink, shade);
+                            if (down)
+                            {
+                                // Un front en relief, ses saillies et son pied sont calculés d'après les quatre voisins.
+                                int lip = 4 + (Noise(gx / 5, gy / 16) & 1);
+                                if (j == lip - 1)
+                                    color = Add(color, 67, 44, 21);
+                                if (j == lip)
+                                    color = RGB(0x342028);
+                                if (j > lip)
+                                    color = Tint(color, Math.Max(62, 249 - 14 * (j - lip)));
+                                if (j == 15)
+                                    color = Ink;
+                                if (j > lip && gx % 7 == 0)
+                                    color = Tint(color, 135);
+                            }
+                            if (up && j < 2 || left && i < 2 || right && i >= 14)
+                                color = Mix(color, Ink, 182);
+                            if (left && i == 2 || right && i == 13 || up && j == 2)
+                                color = Add(color, 48, 30, 19);
+                            if ((!left || !up) && i + j < 3 && nw)
                                 color = Ink;
-                            if (j > lip && gx % 7 == 0)
-                                color = Tint(color, 135);
+                            if ((!right || !up) && 15 - i + j < 3 && ne)
+                                color = Ink;
                         }
-                        if (up && j < 2 || left && i < 2 || right && i >= 14)
-                            color = Mix(color, Ink, 182);
-                        if (left && i == 2 || right && i == 13 || up && j == 2)
-                            color = Add(color, 48, 30, 19);
-                        if ((!left || !up) && i + j < 3 && Open(At(X(p) - 1, Y(p) - 1)))
-                            color = Ink;
-                        if ((!right || !up) && 15 - i + j < 3 && Open(At(X(p) + 1, Y(p) - 1)))
-                            color = Ink;
+                        else
+                        {
+                            int shadow = (!up ? Math.Max(0, 7 - j) * 18 : 0) + (!left ? Math.Max(0, 4 - i) * 15 : 0) + (!right ? Math.Max(0, i - 12) * 13 : 0) + (!down && j > 13 ? 30 : 0);
+                            if (!up && j < 2)
+                                shadow = 165;
+                            color = Mix(color, RGB(0x191521), Math.Min(205, shadow));
+                        }
+                        if (ramp != null)
+                            color = Mix(color, ramp[(Red(color) + 2 * Green(color) + Blue(color)) >> 2], open ? 142 : 200);
+                        ground.Dot(gx, gy, Add(color, grain, grain, grain));
                     }
-                    else
-                    {
-                        int shadow = (!up ? Math.Max(0, 7 - j) * 18 : 0) + (!left ? Math.Max(0, 4 - i) * 15 : 0) + (!right ? Math.Max(0, i - 12) * 13 : 0) + (!down && j > 13 ? 30 : 0);
-                        if (!up && j < 2)
-                            shadow = 165;
-                        color = Mix(color, RGB(0x191521), Math.Min(205, shadow));
-                    }
-                    ground.Dot(gx, gy, Add(color, grain, grain, grain));
-                }
+                CopyTile(p, x, y, false);
+                signature[p] = stamp;
+            }
             if (!open)
             {
                 if (c.Land == Ground.Ore)
@@ -157,8 +202,8 @@ public sealed partial class Scene(Recipes recipes)
             }
             if (c.Device != Device.None)
                 props.Add(p);
-            if (p >= N && !c.Bridge && !up && left && right && (n < 75 || p == At(12, 12) || p == At(22, 15)) && c.Room == Room.None && c.Device == Device.None && Distance(p, Centre) > 5 &&
-               mine.C[p - 32].Land != Ground.Ore)
+            if (p >= N && !c.Bridge && !up && left && right && (n < 75 || p == NearWell(-4, -4) || p == NearWell(6, -1)) && c.Room == Room.None && c.Device == Device.None && Distance(p, Centre) > 5 &&
+               mine.C[p - N].Land != Ground.Ore)
                 lights.Add(p);
             if (!c.Owned && c.Land == Ground.Floor && n < 128)
             {
@@ -168,6 +213,7 @@ public sealed partial class Scene(Recipes recipes)
             }
         }
         Masonry();
+        DressRegion();
         Stairway();
         foreach (int p in spans)
             BridgeTile(p);
@@ -182,10 +228,10 @@ public sealed partial class Scene(Recipes recipes)
     }
     void Stairway()
     {
-        int x = 16 * 16, y = 13 * 16;
+        int x = Mid * 16, y = (Mid - 3) * 16;
         for (int i = -2; i <= 2; i++)
         {
-            if (mine.C[At(16 + i, 13)].Room != Room.None || mine.C[At(16 + i, 13)].Device != Device.None)
+            if (mine.C[NearWell(i, -3)].Room != Room.None || mine.C[NearWell(i, -3)].Device != Device.None)
                 continue;
             if (i == 0)
                 continue;
@@ -199,10 +245,10 @@ public sealed partial class Scene(Recipes recipes)
                 ground.Rect(u, y + 9, 7, 2, RGB(0x42384b));
             }
         }
-        if (mine.C[At(16, 13)].Room != Room.None || mine.C[At(16, 13)].Device != Device.None)
+        if (mine.C[NearWell(0, -3)].Room != Room.None || mine.C[NearWell(0, -3)].Device != Device.None)
             return;
         var steps = recipes["Steps"];
-        if (steps != null && mine.C[At(16, 13)].Room == Room.None)
+        if (steps != null && mine.C[NearWell(0, -3)].Room == Room.None)
         {
             int w = 32;
             var top = steps.Crop((steps.W - w) / 2, 0, w, Math.Min(steps.H, 21));

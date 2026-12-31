@@ -1,14 +1,18 @@
 {
-  "Départ": 180, "Puits": 300, "Trésor": 100, "Portage": 25,
-  "Filon": [20,5], "FilonRiche": [20,20,5,5,5,1,1,1,1,1],
+  "Départ": 120, "Puits": 300, "Trésor": 100, "Portage": 25,
+  "Filon": [5,5], "FilonRiche": [20,5,5],
+  "Travaux": {
+    "Terre": 20, "Filon": 120, "FilonRiche": 220, "Sol": 6,
+    "Salle": 26, "Spécialité": 40, "Mur": 32, "Pont": 36, "Pose": 12
+  },
   "Prix": {
-    "Treasury": 5, "Dorm": 4, "Coop": 5, "Yard": 7, "Forge": 8, "Archive": 9,
-    "Door": 14, "Spikes": 16, "Turret": 24, "Wall": 6, "Seal": 12, "Fix": 4, "Bridge": 8
+    "Treasury": 5, "Dorm": 4, "Coop": 5, "Yard": 7, "Forge": 14, "Archive": 16,
+    "Door": 16, "Spikes": 18, "Turret": 32, "Wall": 6, "Seal": 16, "Fix": 4, "Bridge": 8
   },
   "Surfaces": {"Treasury":1,"Dorm":2,"Coop":4,"Yard":4,"Forge":4,"Archive":4},
-  "Lutin": 30, "Secours": 30, "Arrivée": 25, "Éclosion": 20, "Repas": 90,
-  "Paie": 120, "Salaire": 2, "Séance": 20, "Frais": 3, "Recherche": 35,
-  "Fabrication": 6, "Préavis": 45, "Appel": 10, "Alerte": 8,
+  "Lutin": 40, "Secours": 30, "Arrivée": 30, "Éclosion": 20, "Repas": 90,
+  "Paie": 120, "Salaire": 2, "Séance": 28, "Frais": 3, "Recherche": 50,
+  "Fabrication": 10, "Préavis": 45, "Appel": 10, "Alerte": 8,
   "Unités": {
     "Miner":    {"Nom":"Lutin","EnglishName":"Imp",            "Vie":36,  "Pas":3},
     "Courier":  {"Nom":"Porteur","EnglishName":"Courier",          "Vie":35,  "Pas":2, "Trésors":8},
@@ -20,12 +24,14 @@
     "Mage":     {"Nom":"Arcaniste","EnglishName":"Arcanist",        "Vie":56,  "Pas":3, "Dégâts":14,"Délai":15, "Portée":5, "Lits":1, "Livres":1},
     "Giant":    {"Nom":"Colosse","EnglishName":"Giant",          "Vie":176, "Pas":5, "Dégâts":22,"Délai":20, "Lits":2, "Nids":2, "Forges":1},
     "Warden":   {"Nom":"Gardien tenace","EnglishName":"Warden",   "Vie":124, "Pas":4, "Dégâts":11,"Délai":10, "Lits":1, "Dortoir":6, "Livres":1},
+    "Phantom":  {"Nom":"Chevalier fantôme","EnglishName":"Phantom Knight","Vie":260, "Pas":2, "Dégâts":26,"Délai":9},
     "Foot":     {"Nom":"Fantassin","EnglishName":"Footman",        "Vie":47,  "Pas":4, "Dégâts":7, "Délai":11},
     "Knight":   {"Nom":"Chevalier","EnglishName":"Knight",        "Vie":92,  "Pas":4, "Dégâts":12,"Délai":10},
     "Bow":      {"Nom":"Archer","EnglishName":"Archer",           "Vie":42,  "Pas":4, "Dégâts":9, "Délai":13, "Portée":5},
     "Sapper":   {"Nom":"Sapeur","EnglishName":"Sapper",           "Vie":56,  "Pas":3, "Dégâts":7, "Délai":11},
     "Flail":    {"Nom":"Fléau","EnglishName":"Flail Guard",            "Vie":137, "Pas":5, "Dégâts":17,"Délai":14, "Portée":2},
-    "Hero":     {"Nom":"Champion","EnglishName":"Champion",         "Vie":410, "Pas":3, "Dégâts":18,"Délai":11}
+    "Hero":     {"Nom":"Link","EnglishName":"Link",                  "Vie":410, "Pas":3, "Dégâts":18,"Délai":11},
+    "Zelda":    {"Nom":"Zelda","EnglishName":"Zelda",                "Vie":156, "Pas":3, "Dégâts":12,"Délai":12}
   },
   "Dispositifs": {
     "Wall":   {"Vie":120},
@@ -38,12 +44,12 @@
     {"À":180,"Groupes":1,"Rangs":["Foot","Foot","Bow","Foot","Foot"]},
     {"À":360,"Groupes":2,"Rangs":["Sapper","Knight","Bow","Foot","Foot","Bow","Knight","Foot"]},
     {"À":540,"Groupes":2,"Rangs":["Knight","Sapper","Flail","Knight","Foot","Bow","Knight","Bow","Bow","Foot","Knight","Bow"]},
-    {"À":720,"Groupes":3,"Rangs":["Hero","Flail","Sapper","Knight","Foot","Knight","Bow","Knight","Bow","Foot","Bow","Knight"]}
+    {"À":720,"Groupes":3,"Rangs":["Hero","Flail","Sapper","Zelda","Foot","Knight","Bow","Knight","Bow","Foot","Bow","Knight"]}
   ],
   "Vagues": [
     {"À":240,"Groupes":1,"Rangs":["Foot","Foot","Foot","Foot"]},
     {"À":480,"Groupes":1,"Rangs":["Sapper","Foot","Foot","Bow","Foot","Foot","Bow","Foot"]},
     {"À":720,"Groupes":2,"Rangs":["Sapper","Sapper","Knight","Knight","Bow","Flail","Knight","Knight","Bow","Bow"]},
-    {"À":960,"Groupes":1,"Rangs":["Hero","Knight","Knight","Bow","Foot","Knight","Bow","Foot","Knight"]}
+    {"À":960,"Groupes":1,"Rangs":["Hero","Zelda","Knight","Bow","Foot","Knight","Bow","Foot","Knight"]}
   ]
 }

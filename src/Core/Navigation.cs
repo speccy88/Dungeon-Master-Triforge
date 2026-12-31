@@ -156,6 +156,8 @@ public sealed partial class Mine
         a.Pos = p;
         a.Moved = S.Time;
         a.Steps = (a.Worker && Haste ? (Data(a).Pas + 1) / 2 : Data(a).Pas) + (a.Slow > S.Time ? 4 : 0) + (a.Mood < 25 ? 1 : 0);
+        if (S.Realm is Realm.Falls or Realm.Ice && a.Human && C[p].Bridge)
+            a.Steps += 4;
         a.LostTime = 0;
         a.Passing = false;
     }
@@ -183,7 +185,9 @@ public sealed partial class Mine
         if (a.Human && C[a.Pos].Solid)
             return false;
         int x = a.Pos, y = b.Pos;
-        if (a.LostTime < 12 && (b.Goal < 0 || b.Goal == y || Distance(b.Goal, x) >= Distance(b.Goal, y)))
+        if (b.Role == Role.Phantom && b.Act == Act.Attack)
+            return false;
+        if (a.Role != Role.Phantom && a.LostTime < 12 && (b.Goal < 0 || b.Goal == y || Distance(b.Goal, x) >= Distance(b.Goal, y)))
             return false;
         if (a.Human && b.Goal >= 0 && Distance(b.Goal, x) > Distance(b.Goal, y))
             return false;
@@ -233,6 +237,13 @@ public sealed partial class Mine
                     Attack(a, other);
                 return true;
             }
+            // Phase past allies in a packed tunnel without stacking units,
+            // skipping a wall or displacing a creature in a wind-up.
+            if (a.Role == Role.Phantom && PassEachOther(a, other))
+            {
+                Emit(Fx.Rune, a.Pos, duration: 4, variant: PhantomPower);
+                return true;
+            }
             a.LostTime++;
             if (a.LostTime >= 3 && a.LostTime % 3 == 0)
             {
@@ -265,8 +276,8 @@ public sealed partial class Mine
     int FreeNear(int p, int radius, Unit u, bool linked = true)
     {
         int best = -1, score = Infinity;
-        for (int y = Math.Max(0, Y(p) - radius); y <= Math.Min(31, Y(p) + radius); y++)
-            for (int x = Math.Max(0, X(p) - radius); x <= Math.Min(31, X(p) + radius); x++)
+        for (int y = Math.Max(0, Y(p) - radius); y <= Math.Min(N - 1, Y(p) + radius); y++)
+            for (int x = Math.Max(0, X(p) - radius); x <= Math.Min(N - 1, X(p) + radius); x++)
             {
                 int q = At(x, y);
                 if (dist[q] >= Infinity || linked && !Linked[q] || AtCell[q] != null && AtCell[q] != u || S.Gates.Contains(q))

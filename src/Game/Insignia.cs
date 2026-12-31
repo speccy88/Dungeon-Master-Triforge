@@ -1,13 +1,13 @@
 using static ValboisDungeon.Art.Pixel;
 namespace ValboisDungeon.Art;
 
-// Frontispice et écusson originaux. Ce fichier est partagé par le jeu et le générateur
-// des deux illustrations du paquet. Il n'utilise aucune image du profil du joueur.
+// The wordmark and backdrop share an integer pixel grid. The transparent
+// medallion is drawn separately at display resolution, including on the banner.
 public static class Insignia
 {
-    static readonly uint Black = RGB(0x090918), Navy = RGB(0x131128), Slate = RGB(0x32324a), Iron = RGB(0x635670),
-        Red = RGB(0xed3e49), Clay = RGB(0x85402a), Bronze = RGB(0xc87932), Gold = RGB(0xffc44b), Light = RGB(0xffedac),
-        Sea = RGB(0x207486), Shadow = RGB(0x122c43), Glow = RGB(0x40ead4), Ice = RGB(0xd3fff0);
+    static readonly uint Black = RGB(0x090918), Slate = RGB(0x32324a), Iron = RGB(0x635670),
+        Clay = RGB(0x85402a), Bronze = RGB(0xc87932), Gold = RGB(0xffc44b), Light = RGB(0xffedac),
+        Sea = RGB(0x207486), Glow = RGB(0x40ead4), Ice = RGB(0xd3fff0);
 
     static void Gem(Pixel p, int x, int y, int r, uint high, uint low)
     {
@@ -122,83 +122,6 @@ public static class Insignia
                 p.Rect(cx - 34 + Noise(j, k) % 69, y + 1, 2 + j, 1, Sea, 72);
         }
     }
-    static void Crest(Pixel p, int x, int y)
-    {
-        p.Glow(x, y, 47, 2, 30, 45);
-        for (int i = 35; i > 28; i--)
-            p.Oval(x, y, i, i, (i == 35 || i == 30) ? Bronze : i == 34 ? Gold : i == 29 ? Light : Black);
-        p.Oval(x, y, 28, 28, Shadow);
-        for (int k = 0; k < 32; k++)
-        {
-            double a = k * Math.Tau / 32;
-            int sx = (int)Math.Round(Math.Cos(a) * 32), sy = (int)Math.Round(Math.Sin(a) * 32);
-            p.Dot(x + sx, y + sy, k % 2 == 0 ? Gold : Iron);
-            if (k % 4 == 0)
-                p.Oval(x + sx, y + sy, 1, 1, Light);
-            int n = Noise(k, 22);
-            p.Line(x, y, x + sx * 7 / 8, y + sy * 7 / 8, k % 3 == 0 ? RGB(0x25626a) : RGB(0x20344b));
-        }
-        // Couronne en cuivre martelé et rubis enchâssé.
-        for (int k = -18; k <= 18; k++)
-        {
-            int u = Math.Abs(k);
-            int top = u <= 8 ? -28 + u * 2 : u <= 13 ? -12 - (u - 8) * 2 : -22 + 2 * (u - 13);
-            int bottom = -7 - u / 7;
-            p.Rect(x + k, y + top - 1, 1, bottom - top + 3, Black);
-            p.Rect(x + k, y + top, 1, bottom - top, k < 0 ? Bronze : Clay);
-            p.Rect(x + k, y + top, 1, Math.Min(3, bottom - top), k < 0 ? Light : Gold);
-            if ((u + 1) % 5 == 0)
-                p.Rect(x + k, y + top, 1, bottom - top, Gold);
-            if (u % 7 != 0)
-                p.Rect(x + k, y + bottom - 2, 1, 1, Light);
-        }
-        for (int i = -1; i <= 1; i++)
-            Gem(p, x + i * 13, y - (i == 0 ? 25 : 21), i == 0 ? 6 : 3, Red, RGB(0x992543));
-        p.Rect(x - 17, y - 11, 35, 5, Black);
-        p.Rect(x - 16, y - 10, 33, 3, Bronze);
-        p.Rect(x - 16, y - 10, 33, 1, Light);
-        p.Rect(x - 14, y - 8, 29, 1, Gold);
-        Gem(p, x, y - 11, 4, Glow, Sea);
-        // Maçonnerie arrondie du puits.
-        p.Oval(x, y + 13, 28, 14, Black);
-        p.Oval(x, y + 13, 26, 12, Iron);
-        for (int j = 0; j < 3; j++)
-            for (int i = -25; i <= 25; i++)
-            {
-                int b = (int)Math.Round(Math.Sqrt(1 - i * i / 676d) * 10);
-                int shift = (i + 30 + 5 * (j % 2)) % 10;
-                uint c = shift == 0 ? Black : shift == 1 ? Iron : Mix(Iron, Slate, 90 + j * 40);
-                p.Rect(x + i, y + b + 1 + 4 * j, 1, 4, c);
-                p.Dot(x + i, y + b + 1 + 4 * j, Black);
-            }
-        p.Oval(x, y + 2, 27, 12, Black);
-        p.Oval(x, y + 2, 26, 11, RGB(0xce9f6b));
-        for (int j = 0; j < 16; j++)
-        {
-            double a = j * Math.Tau / 16;
-            p.Line(x, y + 2, x + (int)(26 * Math.Cos(a)), y + 2 + (int)(11 * Math.Sin(a)), Navy);
-        }
-        p.Oval(x, y + 2, 22, 9, Slate);
-        p.Oval(x, y + 2, 21, 8, Glow);
-        p.Oval(x, y + 3, 20, 7, Sea);
-        p.Oval(x, y + 4, 18, 6, Shadow);
-        p.Oval(x, y + 4, 16, 5, Black);
-        for (int k = 0; k < 22; k++)
-        {
-            int px = Noise(k, x) % 27 - 13, py = Noise(k, y) % 7;
-            p.Dot(x + px, y + py, k % 4 == 0 ? Glow : Sea);
-        }
-        p.Glow(x, y + 3, 21, 0, 42, 46);
-        for (int j = -2; j <= 2; j++)
-            Gem(p, x + j * 10, y + 17 - 2 * j * j, j == 0 ? 7 : 3, Glow, Sea);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            Gem(p, x + side * 33, y, 5, Gold, Clay);
-            Flare(p, x + side * 25, y - 15, 2, Gold);
-        }
-        Flare(p, x - 13, y + 2, 2, Ice);
-    }
-    // Capitales de l'enseigne, sept colonnes par lettre.
     static readonly Dictionary<char, string[]> Type = new()
     {
         ['D'] = ["1111100", "0110110", "0110011", "0110011", "0110011", "0110011", "0110011", "0110011", "0110110", "1111100"],
@@ -256,20 +179,11 @@ public static class Insignia
             p.Dot(x + i * (w + 3), y, Bronze);
         }
     }
-    public static Pixel Icon()
-    {
-        Pixel p = new(96, 96);
-        Vault(p, 48, 90, 58);
-        for (int k = 0; k < 4; k++)
-            p.Frame(k, k, 96 - 2 * k, 96 - 2 * k, k == 0 ? Black : k == 1 ? Bronze : k == 2 ? Clay : Black);
-        Crest(p, 48, 48);
-        return p;
-    }
     public static Pixel Banner()
     {
         Pixel p = new(336, 96);
         Vault(p, 168, 90, 146);
-        Crest(p, 81, 48);
+        p.Glow(81, 48, 47, 2, 30, 45);
         Sign(p, "DUNGEON", 208, 21, 2);
         Sign(p, "MASTER", 208, 51, 2);
         Mark(p, 208, 82, 60);
@@ -281,7 +195,7 @@ public static class Insignia
     {
         Pixel p = new(320, 180);
         Vault(p, 160, 156, 130);
-        Crest(p, 160, 48);
+        p.Glow(160, 48, 47, 2, 30, 45);
         Sign(p, "DUNGEON MASTER", 160, 94, 2);
         Flare(p, 63, 95, 3, Light);
         Flare(p, 235, 113, 2, Gold);

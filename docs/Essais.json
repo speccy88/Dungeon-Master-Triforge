@@ -1,33 +1,314 @@
 {
-  "version": "1.1.0",
-  "packageSHA256": "ce6c6d6cd15141de63bfcdf1435a85c5fea6c58d7b224fa465dbd3e3650ddccf",
+  "version": "1.3.0",
+  "packageSHA256": "b9419cd63efff1a50913e3ee4d0915eafa86819c914dd16d2038cb5418c14768",
   "gameTicksPerSecond": 10,
   "runtime": {
-    "Triforge": "1.10.1",
-    "api": "14.33",
+    "Triforge": "1.11.0",
+    "api": "14.41",
     "sdk": "9.0.321",
-    "arch": "Apple M2 arm64"
+    "arch": "Apple M2"
   },
   "simulation": {
-    "tests": 30,
+    "tests": 48,
     "winningTimingVariants": 12,
     "timingVariants": 12,
-    "stressScenarios": 10,
-    "stressOrders": 4570,
-    "stressTicks": 31971,
-    "stressRestores": 47
+    "stressOrders": 3755,
+    "stressTicks": 26254,
+    "stressRestores": 41,
+    "lightFirst": [
+      {
+        "site": "Woods",
+        "seals": 0,
+        "remainingHP": 300
+      },
+      {
+        "site": "Kakariko",
+        "seals": 0,
+        "remainingHP": 300
+      },
+      {
+        "site": "Desert",
+        "seals": 0,
+        "remainingHP": 247
+      },
+      {
+        "site": "Swamp",
+        "seals": 0,
+        "remainingHP": 300
+      },
+      {
+        "site": "Lake",
+        "seals": 0,
+        "remainingHP": 300
+      },
+      {
+        "site": "Eastern",
+        "seals": 0,
+        "remainingHP": 264
+      },
+      {
+        "site": "Falls",
+        "seals": 0,
+        "remainingHP": 300
+      },
+      {
+        "site": "Mountain",
+        "seals": 0,
+        "remainingHP": 286
+      },
+      {
+        "site": "Castle",
+        "seals": 0,
+        "remainingHP": 235
+      },
+      {
+        "site": "Pyramid",
+        "seals": 0,
+        "remainingHP": 8
+      },
+      {
+        "site": "Turtle",
+        "seals": 1,
+        "remainingHP": 305
+      },
+      {
+        "site": "Omen",
+        "seals": 2,
+        "remainingHP": 310
+      },
+      {
+        "site": "Darkness",
+        "seals": 3,
+        "remainingHP": 282
+      },
+      {
+        "site": "Ice",
+        "seals": 4,
+        "remainingHP": 285
+      },
+      {
+        "site": "Floodgate",
+        "seals": 5,
+        "remainingHP": 133
+      },
+      {
+        "site": "Mire",
+        "seals": 6,
+        "remainingHP": 330
+      },
+      {
+        "site": "Outcasts",
+        "seals": 7,
+        "remainingHP": 335
+      },
+      {
+        "site": "Skull",
+        "seals": 8,
+        "remainingHP": 340
+      }
+    ],
+    "boards": {
+      "Valbois": {
+        "initialRouteSteps": [
+          38,
+          43,
+          44
+        ],
+        "earthTiles": 2868
+      },
+      "Rift": {
+        "initialRouteSteps": [
+          53,
+          41,
+          49
+        ],
+        "earthTiles": 2032
+      },
+      "Woods": {
+        "initialRouteSteps": [
+          52,
+          54,
+          45
+        ],
+        "earthTiles": 2761
+      },
+      "Kakariko": {
+        "initialRouteSteps": [
+          48,
+          52,
+          40
+        ],
+        "earthTiles": 2628
+      },
+      "Desert": {
+        "initialRouteSteps": [
+          49,
+          42,
+          44
+        ],
+        "earthTiles": 2942
+      },
+      "Swamp": {
+        "initialRouteSteps": [
+          41,
+          43,
+          45
+        ],
+        "earthTiles": 1736
+      },
+      "Lake": {
+        "initialRouteSteps": [
+          42,
+          44,
+          47
+        ],
+        "earthTiles": 2007
+      },
+      "Eastern": {
+        "initialRouteSteps": [
+          38,
+          39,
+          41
+        ],
+        "earthTiles": 2125
+      },
+      "Falls": {
+        "initialRouteSteps": [
+          43,
+          38,
+          49
+        ],
+        "earthTiles": 2284
+      },
+      "Mountain": {
+        "initialRouteSteps": [
+          54,
+          47,
+          50
+        ],
+        "earthTiles": 2333
+      },
+      "Castle": {
+        "initialRouteSteps": [
+          43,
+          36,
+          38
+        ],
+        "earthTiles": 2122
+      },
+      "Skull": {
+        "initialRouteSteps": [
+          52,
+          54,
+          45
+        ],
+        "earthTiles": 2761
+      },
+      "Outcasts": {
+        "initialRouteSteps": [
+          48,
+          52,
+          40
+        ],
+        "earthTiles": 2628
+      },
+      "Mire": {
+        "initialRouteSteps": [
+          49,
+          42,
+          44
+        ],
+        "earthTiles": 2781
+      },
+      "Floodgate": {
+        "initialRouteSteps": [
+          41,
+          43,
+          45
+        ],
+        "earthTiles": 1736
+      },
+      "Ice": {
+        "initialRouteSteps": [
+          42,
+          44,
+          47
+        ],
+        "earthTiles": 2007
+      },
+      "Darkness": {
+        "initialRouteSteps": [
+          38,
+          39,
+          41
+        ],
+        "earthTiles": 2125
+      },
+      "Omen": {
+        "initialRouteSteps": [
+          43,
+          38,
+          49
+        ],
+        "earthTiles": 2284
+      },
+      "Turtle": {
+        "initialRouteSteps": [
+          54,
+          47,
+          50
+        ],
+        "earthTiles": 2333
+      },
+      "Pyramid": {
+        "initialRouteSteps": [
+          43,
+          36,
+          38
+        ],
+        "earthTiles": 2170
+      }
+    }
   },
-  "launcherTests": 7,
+  "navigation": {
+    "expansion": {
+      "tiles": 4096,
+      "remoteTreasury": [
+        33,
+        49,
+        34,
+        50
+      ],
+      "extracted": 70,
+      "banked": 70,
+      "finalBalance": 170,
+      "ticks": 3323
+    },
+    "navigation": {
+      "heldConfirm": true,
+      "lockedSites": true,
+      "restoredBoard": true,
+      "halfSpeedTicksPer20s": 100
+    },
+    "migration": {
+      "legacySHA256": "85f044d27e56c5aae81f8315810b49618337e8de1e96aaaa815b05e2c0932a17",
+      "oldTiles": 1024,
+      "newTiles": 4096,
+      "retainedBalance": 192,
+      "transferredOrders": true
+    }
+  },
   "Valbois": {
-    "deathTicks": 2592,
+    "protectedTicks": 2895,
+    "deathTicks": 396,
     "replay": true,
     "cargoBefore": [
-      180,
+      120,
       25,
-      35
+      5
     ],
     "cargoAfter": [
-      240,
+      150,
       0,
       0
     ],
@@ -38,21 +319,21 @@
     "gallery": true,
     "escape": true,
     "victory": {
-      "Time": 10112,
-      "Well": 286,
-      "Hit": 14,
+      "Time": 10150,
+      "Well": 300,
+      "Hit": 0,
       "FriendlyLost": 5,
       "HumanLost": 31,
-      "Gold": 525,
-      "Extracted": 1030,
-      "Deposited": 1030,
+      "Gold": 28,
+      "Extracted": 600,
+      "Deposited": 600,
       "Manufactured": 7,
-      "Meals": 88,
-      "Lessons": 53,
-      "Research": 700
+      "Meals": 82,
+      "Lessons": 32,
+      "Research": 1000
     },
     "resumeFinal": true,
-    "tickSaved": 9602,
+    "tickSaved": 9600,
     "stillQueued": 8,
     "lanes": [
       "A · West",
@@ -62,120 +343,546 @@
     ]
   },
   "EmberRift": {
-    "Time": 7630,
-    "End": 1,
-    "Well": 300,
-    "Hit": 0,
-    "FriendlyLost": 9,
+    "Time": 7664,
+    "Well": 252,
+    "Hit": 48,
+    "FriendlyLost": 4,
     "HumanLost": 37,
-    "Gold": 656,
-    "Extracted": 1105,
-    "Deposited": 1105,
+    "Gold": 59,
+    "Extracted": 620,
+    "Deposited": 620,
     "Manufactured": 9,
-    "Meals": 60,
-    "Lessons": 29,
-    "Research": 700,
-    "Bridges": 2,
+    "Meals": 56,
+    "Lessons": 17,
+    "Research": 1000,
+    "Bridges": 3,
     "Casts": 1,
-    "lastWaveEntrances": [
-      "B",
-      "C",
-      "A"
-    ],
-    "marks": 2
+    "Fronts": [
+      2,
+      0,
+      1
+    ]
   },
-  "legacy": {
-    "1.0.0": {
-      "Time": 2997,
+  "campaign": [
+    {
+      "level": "Lost Woods",
+      "stars": 2,
+      "seals": 0,
+      "restored": 0,
+      "saveBytes": 76581,
+      "Time": 4136,
       "Well": 300,
-      "Deposited": 1030
+      "Hit": 0,
+      "Extracted": 620,
+      "Deposited": 620,
+      "Gold": 244,
+      "Meals": 24,
+      "FriendlyLost": 1,
+      "HumanLost": 8,
+      "Wave": 2,
+      "Manufactured": 5
     },
-    "1.1.0": {
-      "Time": 3803,
+    {
+      "level": "Skull Woods",
+      "stars": 2,
+      "seals": 0,
+      "restored": 48,
+      "saveBytes": 140700,
+      "Time": 3360,
       "Well": 300,
-      "Deposited": 1030
+      "Hit": 0,
+      "Extracted": 360,
+      "Deposited": 360,
+      "Gold": 214,
+      "Meals": 17,
+      "FriendlyLost": 2,
+      "HumanLost": 12,
+      "Wave": 2,
+      "Manufactured": 7
+    },
+    {
+      "level": "Kakariko Village",
+      "stars": 2,
+      "seals": 1,
+      "restored": 0,
+      "saveBytes": 218277,
+      "Time": 6089,
+      "Well": 305,
+      "Hit": 0,
+      "Extracted": 520,
+      "Deposited": 520,
+      "Gold": 90,
+      "Meals": 45,
+      "FriendlyLost": 2,
+      "HumanLost": 17,
+      "Wave": 3,
+      "Manufactured": 5
+    },
+    {
+      "level": "Village of Outcasts",
+      "stars": 2,
+      "seals": 1,
+      "restored": 48,
+      "saveBytes": 286893,
+      "Time": 3464,
+      "Well": 305,
+      "Hit": 0,
+      "Extracted": 360,
+      "Deposited": 360,
+      "Gold": 216,
+      "Meals": 16,
+      "FriendlyLost": 1,
+      "HumanLost": 15,
+      "Wave": 2,
+      "Manufactured": 7
+    },
+    {
+      "level": "Desert of Mystery",
+      "stars": 1,
+      "seals": 2,
+      "restored": 0,
+      "saveBytes": 360703,
+      "Time": 5948,
+      "Well": 257,
+      "Hit": 53,
+      "Extracted": 520,
+      "Deposited": 520,
+      "Gold": 103,
+      "Meals": 43,
+      "FriendlyLost": 3,
+      "HumanLost": 19,
+      "Wave": 3,
+      "Manufactured": 5
+    },
+    {
+      "level": "Misery Mire",
+      "stars": 2,
+      "seals": 2,
+      "restored": 48,
+      "saveBytes": 428579,
+      "Time": 5009,
+      "Well": 310,
+      "Hit": 0,
+      "Extracted": 340,
+      "Deposited": 340,
+      "Gold": 113,
+      "Meals": 35,
+      "FriendlyLost": 1,
+      "HumanLost": 22,
+      "Wave": 3,
+      "Manufactured": 9
+    },
+    {
+      "level": "Great Swamp",
+      "stars": 2,
+      "seals": 3,
+      "restored": 0,
+      "saveBytes": 508022,
+      "Time": 6028,
+      "Well": 315,
+      "Hit": 0,
+      "Extracted": 560,
+      "Deposited": 560,
+      "Gold": 128,
+      "Meals": 42,
+      "FriendlyLost": 1,
+      "HumanLost": 21,
+      "Wave": 3,
+      "Manufactured": 5
+    },
+    {
+      "level": "Swamp Palace",
+      "stars": 1,
+      "seals": 3,
+      "restored": 48,
+      "saveBytes": 576533,
+      "Time": 4979,
+      "Well": 123,
+      "Hit": 192,
+      "Extracted": 320,
+      "Deposited": 320,
+      "Gold": 95,
+      "Meals": 30,
+      "FriendlyLost": 1,
+      "HumanLost": 22,
+      "Wave": 3,
+      "Manufactured": 9
+    },
+    {
+      "level": "Lake Hylia",
+      "stars": 2,
+      "seals": 4,
+      "restored": 0,
+      "saveBytes": 657050,
+      "Time": 5978,
+      "Well": 320,
+      "Hit": 0,
+      "Extracted": 580,
+      "Deposited": 580,
+      "Gold": 85,
+      "Meals": 44,
+      "FriendlyLost": 1,
+      "HumanLost": 23,
+      "Wave": 3,
+      "Manufactured": 8
+    },
+    {
+      "level": "Ice Palace",
+      "stars": 1,
+      "seals": 4,
+      "restored": 48,
+      "saveBytes": 724197,
+      "Time": 5060,
+      "Well": 285,
+      "Hit": 35,
+      "Extracted": 340,
+      "Deposited": 340,
+      "Gold": 114,
+      "Meals": 34,
+      "FriendlyLost": 6,
+      "HumanLost": 24,
+      "Wave": 3,
+      "Manufactured": 9
+    },
+    {
+      "level": "Eastern Palace",
+      "stars": 1,
+      "seals": 5,
+      "restored": 0,
+      "saveBytes": 801434,
+      "Time": 7642,
+      "Well": 289,
+      "Hit": 36,
+      "Extracted": 620,
+      "Deposited": 620,
+      "Gold": 159,
+      "Meals": 59,
+      "FriendlyLost": 3,
+      "HumanLost": 28,
+      "Wave": 4,
+      "Manufactured": 5
+    },
+    {
+      "level": "Palace of Darkness",
+      "stars": 1,
+      "seals": 5,
+      "restored": 48,
+      "saveBytes": 868560,
+      "Time": 4913,
+      "Well": 292,
+      "Hit": 33,
+      "Extracted": 320,
+      "Deposited": 320,
+      "Gold": 97,
+      "Meals": 30,
+      "FriendlyLost": 3,
+      "HumanLost": 24,
+      "Wave": 3,
+      "Manufactured": 9
+    },
+    {
+      "level": "Zora's Falls",
+      "stars": 2,
+      "seals": 6,
+      "restored": 0,
+      "saveBytes": 944771,
+      "Time": 7844,
+      "Well": 330,
+      "Hit": 0,
+      "Extracted": 560,
+      "Deposited": 560,
+      "Gold": 89,
+      "Meals": 62,
+      "FriendlyLost": 3,
+      "HumanLost": 32,
+      "Wave": 4,
+      "Manufactured": 5
+    },
+    {
+      "level": "Lake of Ill Omen",
+      "stars": 2,
+      "seals": 6,
+      "restored": 48,
+      "saveBytes": 1010254,
+      "Time": 5036,
+      "Well": 330,
+      "Hit": 0,
+      "Extracted": 380,
+      "Deposited": 380,
+      "Gold": 152,
+      "Meals": 35,
+      "FriendlyLost": 3,
+      "HumanLost": 25,
+      "Wave": 3,
+      "Manufactured": 9
+    },
+    {
+      "level": "Death Mountain",
+      "stars": 1,
+      "seals": 7,
+      "restored": 0,
+      "saveBytes": 1089395,
+      "Time": 7710,
+      "Well": 321,
+      "Hit": 14,
+      "Extracted": 580,
+      "Deposited": 580,
+      "Gold": 61,
+      "Meals": 60,
+      "FriendlyLost": 4,
+      "HumanLost": 35,
+      "Wave": 4,
+      "Manufactured": 8
+    },
+    {
+      "level": "Turtle Rock",
+      "stars": 2,
+      "seals": 7,
+      "restored": 48,
+      "saveBytes": 1164439,
+      "Time": 5055,
+      "Well": 335,
+      "Hit": 0,
+      "Extracted": 520,
+      "Deposited": 520,
+      "Gold": 231,
+      "Meals": 32,
+      "FriendlyLost": 4,
+      "HumanLost": 27,
+      "Wave": 3,
+      "Manufactured": 11
+    },
+    {
+      "level": "Hyrule Castle",
+      "stars": 1,
+      "seals": 8,
+      "restored": 0,
+      "saveBytes": 1250350,
+      "Time": 8805,
+      "Well": 275,
+      "Hit": 65,
+      "Extracted": 680,
+      "Deposited": 680,
+      "Gold": 95,
+      "Meals": 71,
+      "FriendlyLost": 4,
+      "HumanLost": 36,
+      "Wave": 4,
+      "Manufactured": 8
+    },
+    {
+      "level": "Pyramid of Power",
+      "stars": 1,
+      "seals": 8,
+      "restored": 50,
+      "saveBytes": 1324199,
+      "Time": 7034,
+      "Well": 48,
+      "Hit": 311,
+      "Extracted": 580,
+      "Deposited": 580,
+      "Gold": 121,
+      "Meals": 48,
+      "FriendlyLost": 12,
+      "HumanLost": 40,
+      "Wave": 4,
+      "Manufactured": 18
     }
+  ],
+  "replay": {
+    "seals": 9,
+    "newWell": 345,
+    "inherited": 50
   },
-  "timing": {
+  "sealsEarned": 9,
+  "portraits": [
+    {
+      "resolution": "1280x720",
+      "aspect": "auto",
+      "language": "en",
+      "selected": 21,
+      "imageChecks": 60,
+      "worstMeanChannelError": 7.771
+    },
+    {
+      "resolution": "960x540",
+      "aspect": "auto",
+      "language": "fr",
+      "selected": 5,
+      "imageChecks": 44,
+      "worstMeanChannelError": 7.626
+    },
+    {
+      "resolution": "1440x900",
+      "aspect": "auto",
+      "language": "en",
+      "selected": 5,
+      "imageChecks": 44,
+      "worstMeanChannelError": 6.81
+    },
+    {
+      "resolution": "1680x720",
+      "aspect": "auto",
+      "language": "en",
+      "selected": 5,
+      "imageChecks": 44,
+      "worstMeanChannelError": 7.771
+    },
+    {
+      "resolution": "1680x720",
+      "aspect": "16:9",
+      "language": "en",
+      "selected": 5,
+      "imageChecks": 44,
+      "worstMeanChannelError": 7.771
+    },
+    {
+      "resolution": "1440x900",
+      "aspect": "16:9",
+      "language": "fr",
+      "selected": 5,
+      "imageChecks": 44,
+      "worstMeanChannelError": 7.138
+    }
+  ],
+  "phantom": {
+    "chargeRestored": true,
+    "activeSaveIdentical": true,
+    "midCombo": 2,
+    "timeSaved": 9777,
+    "born": 9673,
+    "finishingBlows": {
+      "Hero": 9787,
+      "Zelda": 9823
+    },
+    "hp": 127,
+    "well": 300,
+    "invaders": 31,
+    "won": 9931
+  },
+  "performance": {
     "idle": {
-      "ticks": "16-164",
-      "frames": "888",
-      "mean": "16.704",
-      "p95": "16.871",
-      "max": "50.897",
-      "fps": "59.87",
-      "draw": "6.380",
-      "drawP95": "8.834",
-      "sim": "0.024",
-      "simP95": "0.062",
+      "ticks": "17-162",
+      "frames": "850",
+      "mean": "17.131",
+      "p95": "21.826",
+      "max": "61.768",
+      "fps": "58.37",
+      "draw": "6.411",
+      "drawP95": "10.160",
+      "sim": "0.047",
+      "simP95": "0.093",
       "minAgents": "4",
       "maxAgents": "4",
       "humans": "0",
       "birds": "0",
-      "rssPeakMiB": 1139.8,
-      "sampleCount": 39
+      "hud": "4.197",
+      "rssPeakMiB": 1139.2,
+      "sampleCount": 43
     },
     "siege": {
-      "ticks": "9623-9791",
-      "frames": "1007",
-      "mean": "16.717",
-      "p95": "17.067",
-      "max": "60.455",
-      "fps": "59.82",
-      "draw": "6.418",
-      "drawP95": "8.369",
-      "sim": "0.273",
-      "simP95": "0.465",
+      "ticks": "9621-9789",
+      "frames": "983",
+      "mean": "17.055",
+      "p95": "20.563",
+      "max": "61.745",
+      "fps": "58.64",
+      "draw": "6.792",
+      "drawP95": "10.247",
+      "sim": "0.431",
+      "simP95": "0.692",
       "minAgents": "17",
       "maxAgents": "22",
       "humans": "9",
       "birds": "5",
-      "rssPeakMiB": 1020.7,
-      "sampleCount": 39
+      "hud": "4.419",
+      "rssPeakMiB": 1232.9,
+      "sampleCount": 43
     },
     "continuous": {
-      "ticks": "5-10112",
-      "frames": "31768",
-      "mean": "16.671",
-      "p95": "16.977",
-      "max": "99.776",
-      "fps": "59.98",
-      "draw": "6.078",
-      "drawP95": "8.589",
-      "sim": "0.102",
-      "simP95": "0.181",
+      "ticks": "3-10150",
+      "frames": "32236",
+      "mean": "17.409",
+      "p95": "24.795",
+      "max": "235.694",
+      "fps": "57.44",
+      "draw": "7.513",
+      "drawP95": "11.565",
+      "sim": "0.306",
+      "simP95": "0.602",
       "minAgents": "4",
       "maxAgents": "23",
       "humans": "10",
       "birds": "6",
-      "packageSHA256": "ce6c6d6cd15141de63bfcdf1435a85c5fea6c58d7b224fa465dbd3e3650ddccf",
-      "peakMiB": 1147.8,
-      "lastMiB": 193.1,
-      "sampleCount": 958,
-      "seconds": 536.68,
+      "hud": "5.000",
+      "peakMiB": 949.5,
+      "lastMiB": 186.9,
+      "sampleCount": 970,
+      "seconds": 572.38,
       "peakByMinuteMiB": [
-        1147.8,
-        529.6,
-        202.1,
-        202.8,
-        200.7,
-        200.9,
-        200.9,
-        200.5,
-        195.7
+        949.5,
+        389.0,
+        267.8,
+        231.8,
+        195.8,
+        185.0,
+        177.1,
+        178.6,
+        194.6,
+        186.9
       ],
       "result": {
         "End": 1,
-        "Time": 10112,
-        "Well": 286,
-        "Gold": 525,
+        "Time": 10150,
+        "Well": 300,
+        "Gold": 28,
         "FriendlyLost": 5,
         "HumanLost": 31,
-        "Meals": 88,
+        "Meals": 82,
         "Manufactured": 7,
-        "Deposited": 1030
+        "Deposited": 600
       },
       "identical": true
+    },
+    "simultaneousCampaign": {
+      "idle": {
+        "ticks": "19-162",
+        "frames": "738",
+        "mean": "20.534",
+        "p95": "32.929",
+        "max": "528.490",
+        "fps": "48.70",
+        "draw": "8.491",
+        "drawP95": "13.014",
+        "sim": "0.067",
+        "simP95": "0.160",
+        "minAgents": "4",
+        "maxAgents": "4",
+        "humans": "0",
+        "birds": "0",
+        "hud": "5.876",
+        "rssPeakMiB": 567.3,
+        "sampleCount": 45
+      },
+      "siege": {
+        "ticks": "9625-9788",
+        "frames": "792",
+        "mean": "20.883",
+        "p95": "34.438",
+        "max": "299.022",
+        "fps": "47.89",
+        "draw": "7.983",
+        "drawP95": "11.773",
+        "sim": "0.581",
+        "simP95": "1.139",
+        "minAgents": "17",
+        "maxAgents": "22",
+        "humans": "9",
+        "birds": "5",
+        "hud": "5.282",
+        "rssPeakMiB": 800.8,
+        "sampleCount": 48
+      }
     }
   }
 }

@@ -68,11 +68,11 @@ public sealed partial class Scene
         }
         Diamond(x, y + 12, 4, RGB(0x57f9dd));
         img.Glow(x, y + 11, 13, 0, 26, 32);
-        if (mine.S.Well < mine.R.Puits * 2 / 3)
+        if (mine.S.Well < mine.MaxWell * 2 / 3)
         {
             img.Line(x - 14, y + 5, x - 11, y + 9, Ink);
             img.Line(x - 11, y + 9, x - 14, y + 13, Ink);
-            if (mine.S.Well < mine.R.Puits / 3)
+            if (mine.S.Well < mine.MaxWell / 3)
                 img.Line(x + 7, y + 7, x + 11, y + 15, Blood);
         }
     }

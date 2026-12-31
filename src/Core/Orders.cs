@@ -7,20 +7,61 @@ public sealed partial class Mine
     public readonly record struct OrderCheck(bool Ok, string Text, int Price = 0);
     public static Room RoomFor(Tool tool) => tool is >= Tool.Treasury and <= Tool.Archive ? (Room)tool : Room.None;
     public static Device DeviceFor(Tool tool) => tool is >= Tool.Wall and <= Tool.Seal ? (Device)((int)tool - (int)Tool.Wall + 1) : Device.None;
-    public int Cost(Tool tool) => R.Prix.GetValueOrDefault(tool);
+    public int Cost(Tool tool) => S.Realm == Realm.Swamp && tool == Tool.Bridge ? 4 : R.Prix.GetValueOrDefault(tool);
+
+    public readonly record struct BuildQuote(int Tiles, int Price, int Available)
+    {
+        public int Balance => Available - Price;
+        public string Shortage => Balance >= 0 ? null : English
+            ? $"Need {-Balance} more rupees" : $"Il manque {-Balance} rubis";
+    }
+    // Count the valid sites before reserving any money. The cost of a drag
+    // excludes occupied and disconnected tiles, just like the placement preview.
+    public BuildQuote Quote(int from, int to, Tool what)
+    {
+        if (RoomFor(what) == Room.None && what != Tool.Bridge)
+            return default;
+        int tiles = 0;
+        foreach (int p in Box(from, to))
+            if (Site(p, what).Ok)
+                tiles++;
+        return new(tiles, tiles * Cost(what), S.Money);
+    }
+    public (int Count, string Reason) OrderArea(int from, int to, Tool what, int facing = 0)
+    {
+        var quote = Quote(from,to,what);
+        if (quote.Balance < 0)
+            return (0,quote.Shortage);
+        int count = 0;
+        string reason = null;
+        foreach (int p in Box(what is Tool.Rally or Tool.Cinder or Tool.Mend or Tool.Phantom ? to : from, to))
+        {
+            var check = OrderAt(p,what,facing);
+            if (check.Ok)
+                count++;
+            else
+                reason ??= check.Text;
+        }
+        return (count,reason);
+    }
 
     // Estimer le rectangle dans l'ordre de validation, sans modifier le monde.
     // Le dessin des hachures et le total affiché utilisent le même calcul.
     public IEnumerable<(int Position, OrderCheck Check)> Preview(int from, int to, Tool what)
     {
-        int planned = 0, sold = 0;
+        string shortage = Quote(from,to,what).Shortage;
+        int available = Cost(what) > 0 ? S.Money : 0, sold = 0;
         bool well = false;
-        foreach (int p in Box(what is Tool.Inspect or Tool.Rally or Tool.Cinder or Tool.Mend ? to : from, to))
+        foreach (int p in Box(what is Tool.Inspect or Tool.Rally or Tool.Cinder or Tool.Mend or Tool.Phantom ? to : from, to))
         {
-            var check = Check(p, what, planned, sold, well);
+            var check = Site(p, what, sold, well);
+            if (check.Ok && shortage != null)
+                check = new(false, shortage);
+            else if (check.Ok && check.Price > available)
+                check = Insufficient();
             if (check.Ok)
             {
-                planned += check.Price;
+                available -= check.Price;
                 if (what == Tool.Sell && C[p].Room == Room.Treasury)
                     sold++;
                 if (what == Tool.Fix && C[p].Land == Ground.Well)
@@ -29,7 +70,13 @@ public sealed partial class Mine
             yield return (p, check);
         }
     }
+    static OrderCheck Insufficient() => new(false, Tr("Rubis insuffisants", "Not enough rupees"));
     public OrderCheck Check(int p, Tool what, int planned = 0, int sold = 0, bool well = false)
+    {
+        var check = Site(p,what,sold,well);
+        return check.Ok && check.Price > 0 && check.Price > S.Money - planned ? Insufficient() : check;
+    }
+    OrderCheck Site(int p, Tool what, int sold = 0, bool well = false)
     {
         OrderCheck No(string reason) => new(false, reason);
         if (!Valid(p) || S.End != Result.Running)
@@ -49,13 +96,12 @@ public sealed partial class Mine
             return No(Tr("Travail déjà prévu", "Already planned"));
         if (what == Tool.Bridge)
         {
-            if (t.Land != Ground.Lava)
-                return No(Tr("Un pont enjambe la lave", "Build a bridge over lava"));
-            int stone = Cost(Tool.Bridge);
-            return S.Money - planned >= stone
-                ? new(true, Tr("Passage permanent · deux sens", "Permanent two-way crossing"), stone)
-                : No(Tr("Rubis insuffisants", "Not enough rupees"));
+            if (t.Land is not (Ground.Lava or Ground.Water))
+                return No(S.Realm.Water() ? Tr("Un pont enjambe l'eau", "Build a bridge over water") : Tr("Un pont enjambe la lave", "Build a bridge over lava"));
+            return new(true, Tr("Passage permanent · deux sens", "Permanent two-way crossing"), Cost(Tool.Bridge));
         }
+        if (t.Land == Ground.Water)
+            return No(Tr("Eau · construire un pont [8]", "Water · build a bridge [8]"));
         if (t.Land == Ground.Lava)
             return No(Tr("Lave · construire un pont [8]", "Lava · build a bridge [8]"));
         if (t.Bridge && RoomFor(what) != Room.None)
@@ -78,7 +124,7 @@ public sealed partial class Mine
         {
             if (t.Land == Ground.Well)
             {
-                if (S.Well >= R.Puits)
+                if (S.Well >= MaxWell)
                     return No(Tr("Puits intact", "Well intact"));
                 if (well || WorkSites.Any(q => C[q].Land == Ground.Well))
                     return No(Tr("Réparation du puits prévue", "Well repair scheduled"));
@@ -96,7 +142,7 @@ public sealed partial class Mine
             {
                 if (t.Land == Ground.Floor)
                     return !t.Owned && t.Pass ? new(true, Tr("Revendiquer", "Claim")) : No(Tr("Déjà dégagé", "Already cleared"));
-                return new(true, t.Land == Ground.Soil ? Tr("Terre meuble", "Soft earth") : (English ? $"+{Value(t)} rupees" : $"+{Value(t)} rubis") + (t.Vein < 0 ? Tr(" · sans bruit", " · silent") : $"  /  +2 {Lane(t.Vein)}"));
+                return new(true, t.Land == Ground.Soil ? S.Realm == Realm.Desert ? Tr("Sable", "Sand") : Tr("Terre meuble", "Soft earth") : (English ? $"+{Value(t)} rupees" : $"+{Value(t)} rubis") + (t.Vein < 0 ? Tr(" · sans bruit", " · silent") : $"  /  +{VeinNoise} {Lane(t.Vein)}"));
             }
             if (t.Land != Ground.Floor)
                 return No(Tr("Creuser d'abord", "Dig here first"));
@@ -110,7 +156,7 @@ public sealed partial class Mine
                 return No(Tr("Entrée de la surface", "Surface entrance"));
             if (t.Room != Room.None || t.Device != Device.None)
                 return No(Tr("Emplacement occupé", "Tile occupied"));
-            if (what == Tool.Wall && Math.Max(Math.Abs(X(p) - 16), Math.Abs(Y(p) - 16)) == 2)
+            if (what == Tool.Wall && Math.Max(Math.Abs(X(p) - Mid), Math.Abs(Y(p) - Mid)) == 2)
                 return No(Tr("Anneau du puits", "Well perimeter"));
             if (what == Tool.Wall && (t.Gems?.Count > 0 || WorkSites.Any(q => C[q].Job?.Box == p) || S.Birds.Any(b => b.Pos == p)))
                 return No(Tr("Objets au sol", "Items on the ground"));
@@ -124,10 +170,7 @@ public sealed partial class Mine
             if (what == Tool.Seal && !SlowSeal)
                 return No(Tr("Sceau non découvert", "Research the seal first"));
         }
-        int price = Cost(what);
-        if (S.Money - planned < price)
-            return No(Tr("Rubis insuffisants", "Not enough rupees"));
-        return new(true, Tr("Planifier", "Plan"), price);
+        return new(true, Tr("Planifier", "Plan"), Cost(what));
     }
     public OrderCheck OrderAt(int p, Tool what, int facing = 0)
     {
@@ -201,7 +244,7 @@ public sealed partial class Mine
             Say(Tr("Seuil occupé", "Doorway occupied"), p, true);
             return false;
         }
-        if (!C[p].Locked && Math.Max(Math.Abs(X(p) - 16), Math.Abs(Y(p) - 16)) == 2)
+        if (!C[p].Locked && Math.Max(Math.Abs(X(p) - Mid), Math.Abs(Y(p) - Mid)) == 2)
         {
             Say(Tr("Anneau du puits · passage requis", "Keep the well perimeter clear"), p, true);
             return false;
@@ -254,8 +297,8 @@ public sealed partial class Mine
             S.Mined = true;
             Spill(p, t.Vein < 0 ? R.Filon : R.FilonRiche);
             if (t.Vein >= 0)
-                S.Sound[t.Vein] += 2;
-            Say((English ? $"+{v} rupees mined" : $"+{v} au sol") + (t.Vein >= 0 ? $" · {Lane(t.Vein)} +2" : ""), p);
+                S.Sound[t.Vein] += VeinNoise;
+            Say((English ? $"+{v} rupees mined" : $"+{v} au sol") + (t.Vein >= 0 ? $" · {Lane(t.Vein)} +{VeinNoise}" : ""), p);
         }
         t.Land = Ground.Floor;
         t.Owned = false;
@@ -300,7 +343,7 @@ public sealed partial class Mine
         else if (j.What == Tool.Fix)
         {
             if (t.Land == Ground.Well)
-                S.Well = Math.Min(R.Puits, S.Well + 40);
+                S.Well = Math.Min(MaxWell, S.Well + 40);
             else if (t.Device != Device.None)
             {
                 t.Hp = R.Dispositifs[t.Device].Vie;
@@ -318,7 +361,7 @@ public sealed partial class Mine
             t.Device = dev;
             t.Facing = j.Direction;
             t.Hp = R.Dispositifs[dev].Vie;
-            t.Ammo = R.Dispositifs[dev].Charges;
+            t.Ammo = Charges(dev);
             t.ReadyAt = S.Time + 5;
             t.Seen = false;
         }

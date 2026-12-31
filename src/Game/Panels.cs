@@ -1,6 +1,8 @@
 using Triforge.Api;
+using Tool = ValboisDungeon.Core.Tool;
 using Microsoft.Xna.Framework;
 using ValboisDungeon.Core;
+using ValboisDungeon.Art;
 using static ValboisDungeon.Core.Grid;
 using Room = ValboisDungeon.Core.Room;
 using Act = ValboisDungeon.Core.Act;
@@ -25,9 +27,10 @@ public sealed partial class ValboisDungeonMod
         return t.Land switch
         {
             Ground.Well => WellName,
+            Ground.Water => Tr("Eau · pont [8]", "Water · bridge [8]"),
             Ground.Lava => Tr("Lave · pont [8]", "Lava · bridge [8]"),
             Ground.Floor when t.Bridge => Label(Tool.Bridge),
-            Ground.Soil => Tr("Terre meuble", "Soft earth"),
+            Ground.Soil => S.Realm == Realm.Desert ? Tr("Sable", "Sand") : Tr("Terre meuble", "Soft earth"),
             Ground.Ore => t.Vein >= 0 ? Tr("Filon riche", "Rich vein") : Tr("Filon ordinaire", "Common vein"),
             Ground.Stone => Tr("Roc indestructible", "Solid bedrock"),
             _ => t.Owned ? Tr("Sol revendiqué", "Claimed ground") : Tr("Passage libre", "Open passage")
@@ -68,10 +71,10 @@ public sealed partial class ValboisDungeonMod
             Panel.Well => 830,
             Panel.Defence => 726,
             Panel.Help => 816,
-            Panel.Realms => 876,
             Panel.War => 950,
             Panel.Plans => 1038,
-            Panel.Info => 530,
+            Panel.Bestiary => 994,
+            Panel.Info => 530 + (mine.Find(inspectId) != null || InspectCoop ? PortraitColumn : 0),
             Panel.Confirm => 505,
             _ => 604
         },
@@ -80,10 +83,10 @@ public sealed partial class ValboisDungeonMod
                 Panel.Well => 582,
                 Panel.Defence => 544,
                 Panel.Help => 578,
-                Panel.Realms => 598,
                 Panel.War => 644,
                 Panel.Plans => 652,
-                Panel.Rooms when S.Realm == Realm.Rift => 561,
+                Panel.Bestiary => 680,
+                Panel.Rooms when S.Realm.Crossings() => 561,
                 Panel.Shortcuts => 556,
                 Panel.Info => 433,
                 Panel.Confirm => 236,
@@ -91,31 +94,33 @@ public sealed partial class ValboisDungeonMod
             };
         float x = (g.W - w) / 2, y = (g.H - h) / 2;
         g.Box(x, y, w, h, true);
+        g.Metal(Plate.Rail,x+4,y+4,w-8,56);
         string caption = panel switch
         {
             Panel.Rooms => Tr("Aménager une salle", "Build a room"),
             Panel.Well => WellName,
-            Panel.Realms => Tr("Choisissez votre mine", "Choose your mine"),
             Panel.War => Tr("Conseil de guerre", "War table"),
             Panel.Plans => Tr("Plans de départ", "Starter plans"),
             Panel.Defence => Tr("Défendre les galeries", "Defend the tunnels"),
             Panel.Info => "Inspection",
+            Panel.Bestiary => Tr("Bestiaire", "Bestiary"),
             Panel.Confirm => Tr("Recommencer la partie", "Restart game"),
             Panel.Shortcuts => Tr("Commandes de la mine", "Dungeon controls"),
             _ => "Dungeon Master"
         };
-        g.Text(caption, x + 25, y + 14, w - 140, 30, Gold, false, true);
+        bool bookLink = panel is Panel.Well or Panel.War || panel == Panel.Info && w > 530;
+        g.Text(caption, x + 25, y + 14, w - (bookLink ? 313 : 140), 30, Gold, false, true);
         g.Rule(x + 18, y + 60, w - 36);
         switch (panel)
         {
+            case Panel.Bestiary:
+                BookPanel(g, x, y);
+                break;
             case Panel.Plans:
                 PlansPanel(g, x, y);
                 break;
             case Panel.War:
                 WarPanel(g, x, y);
-                break;
-            case Panel.Realms:
-                RealmsPanel(g, x, y);
                 break;
             case Panel.Rooms:
                 RoomsPanel(g, x, y);
@@ -142,8 +147,14 @@ public sealed partial class ValboisDungeonMod
                 g.Button(x + 247, y + 161, 232, 43, Tr("Recommencer", "Restart"), () => { Open(true); Save(); });
                 break;
         }
-        g.Button(x + w - 103, y + 15, 84, 34, Tr("Fermer", "Close"), Back);
-        if (panel != Panel.Confirm)
+        if (bookLink)
+            g.Button(x + w - 277, y + 15, 163, 34, Tr("Bestiaire", "Bestiary"), () => OpenBook(), false, "Archive");
+        bool nestedBook = panel == Panel.Bestiary && bookParent != Panel.None;
+        g.Button(x + w - 103, y + 15, 84, 34, nestedBook ? Tr("Retour", "Back") : Tr("Fermer", "Close"), Back);
+        if (panel == Panel.Bestiary)
+            g.Text(Tr("Parcourir avec la croix    ·    Retour   ", "Browse with the D-pad    ·    Back   ") +
+                Binding(Buttons.B) + Tr("    ·    En pause", "    ·    Paused"), x + w / 2, y + h - 36, w - 45, 16, Soft, true);
+        else if (panel != Panel.Confirm)
             g.Text((English ? $"Select   {Binding(Buttons.A)}      Close   {Binding(Buttons.B)}      •      {(TimeStopped ? "Paused" : "Time is running")}" : $"Choisir   {Binding(Buttons.A)}      Fermer   {Binding(Buttons.B)}      •      {(TimeStopped ? "En pause" : "Le temps passe")}"), x + w / 2, y + h - 36, w - 45, 16, Soft, true);
     }
     void Shortcuts(Brush g, float x, float y)
@@ -163,16 +174,16 @@ public sealed partial class ValboisDungeonMod
         Entry(7, Tr("Creuser", "Dig"), "Dig", () => Choose(Tool.Dig));
         Entry(8, Tr("Guide et partie", "Guide and game"), null, () => Toggle(Panel.Help));
         Entry(9, Tr("Enregistrer", "Save"), null, () => { Save(); Back(); Says(Tr("Partie sauvegardée", "Game saved")); });
-        Entry(10, Tr("Changer de mine", "Switch mines"), "Maps", () => Toggle(Panel.Realms));
+        Entry(10, Tr("Carte du monde", "World map"), "Maps", () => Toggle(Panel.Realms));
         Entry(11, Tr("Conseil de guerre", "War table"), "Wave", () => Toggle(Panel.War));
     }
     void RoomsPanel(Brush g, float x, float y)
     {
         string[] info = [Tr("100 rubis de capacité par case", "Stores 100 rupees per tile"),Tr("1 lit pour 2 cases voisines", "1 bed per 2 connected tiles"),Tr("1 nid pour 4 cases · 1 poule en 20 s", "1 nest per 4 tiles · 1 chicken every 20 s"),
             Tr("1 cible pour 4 cases · 3 rubis par séance", "1 target per 4 tiles · 3 rupees per session"),Tr("4 cases · fabriquer des dispositifs", "4 tiles · Craft defenses"),Tr("4 cases · détection et sceau de lenteur", "4 tiles · Detection and slowing seal"),
-            Tr("Lave · passage permanent pour les deux camps", "Lava · permanent crossing for both sides")];
+            Tr("Passage permanent pour les deux camps", "Permanent crossing for both sides")];
         g.Text(Tr("Tracez un rectangle sur le sol revendiqué. Prix par case.", "Drag over claimed ground. Prices are per tile."), x + 23, y + 72, 557, 18, Soft);
-        for (int i = 0; i < (S.Realm == Realm.Rift ? 7 : 6); i++)
+        for (int i = 0; i < (S.Realm.Crossings() ? 7 : 6); i++)
         {
             var t = i == 6 ? Tool.Bridge : (Tool)(i + 1);
             float top = y + 110 + 56 * i;
@@ -214,8 +225,10 @@ public sealed partial class ValboisDungeonMod
             g.Button(x + 243 + i * 128, y + 327, 120, 40, (English ? $"Banner {i + 1}" : $"Bannière {i + 1}"), () => { S.Defence = lane; Choose(Tool.Rally); }, i == S.Defence);
         }
         g.Button(x + 502, y + 327, 202, 40, S.Recall ? Tr("Repli des blessés", "Wounded retreat") : Tr("Tenir la position", "Hold position"), mine.SetRecall, S.Recall);
-        g.Text(Tr("En cas d'égalité, la galerie A passe avant B, puis C. Alerte 45 s avant l'assaut.", "Ties favor A, then B, then C. Watch for a warning 45 s before the wave."), x + 24, y + 382, 674, 17, Soft);
-        string attack = S.Wave >= mine.Waves.Length ? Tr("Dernier assaut", "Final wave") : S.WaveOn ? Tr("Combat en cours", "Under attack") : Tr("Appeler l'assaut · 10 s", "Call next wave · 10 s");
+        g.Text(mine.Protected ?
+            Tr("Puits protégé. Un appel manuel lance le premier assaut dans 10 s.", "Your well is protected. Calling now brings the first wave in 10 seconds.") :
+            Tr("En cas d'égalité, la galerie A passe avant B, puis C. Alerte 45 s avant l'assaut.", "Ties favor A, then B, then C. Watch for a warning 45 s before the wave."), x + 24, y + 382, 674, 17, Soft);
+        string attack = S.Wave >= mine.Waves.Length ? Tr("Dernier assaut", "Final wave") : S.WaveOn ? Tr("Combat en cours", "Under attack") : mine.Protected ? Tr("Lever la protection · 10 s", "End protection · 10 s") : Tr("Appeler l'assaut · 10 s", "Call next wave · 10 s");
         g.Button(x + 23, y + 429, 278, 51, attack, () => { mine.CallWave(); Back(); }, false, "Wave", S.WaveOn || S.Wave >= mine.Waves.Length);
         string forecast = string.Join("    ", Enumerable.Range(0, 3).Select(i => $"{Lane(i)}  {S.Sound[i]}"));
         g.Text(forecast, x + 314, y + 444, 383, 18, Gold);
@@ -227,7 +240,7 @@ public sealed partial class ValboisDungeonMod
             mine.FreeBeds == 0 ? Tr("Aucun lit libre", "No free beds") : Tr("Aucune famille admissible", "No eligible recruits");
         g.Text(guest, x + 21, y + 72, 425, 21, Jade);
         g.Text((English ? $"{mine.FreeBeds} free beds     {S.People.Count(u => u.Worker)} workers     {S.Money} rupees" : $"{mine.FreeBeds} lits libres     {S.People.Count(u => u.Worker)} ouvriers     {S.Money} rubis"), x + 22, y + 103, 406, 17, Soft);
-        g.Button(x + 453, y + 78, 145, 39, S.NoGuests ? Tr("Reprendre", "Resume") : Tr("Suspendre", "Pause"), () => S.NoGuests = !S.NoGuests, S.NoGuests);
+        g.Button(x + 453, y + 78, 145, 39, S.NoGuests ? Tr("Recruter", "Resume recruits") : Tr("Suspendre", "Pause recruits"), () => S.NoGuests = !S.NoGuests, S.NoGuests);
         g.Button(x + 609, y + 78, 197, 39, S.PendingWorker > 0 ? Tr("Sortie occupée", "Exit blocked") : (English ? $"+ Imp · {rules.Lutin} rupees" : $"+ Lutin · {rules.Lutin} rubis"),
             () => mine.Hire(), false, null, S.Money < rules.Lutin || S.PendingWorker > 0);
         g.Rule(x + 19, y + 137, 791);
@@ -248,7 +261,7 @@ public sealed partial class ValboisDungeonMod
             float top = y + 190 + i * 42;
             bool hot = g.Hit(x + 21, top, 388, 38, () => S.Favoured = S.Favoured == role ? null : role);
             g.Fill(x + 21, top, 388, 38, S.Favoured == role || hot ? Sea : PanelLight);
-            g.Sprite(recipes.Frame(role.ToString(), 0), x + 42, top + 20, 36);
+            Portrait(g, role, x + 22, top + 1, 36, 36);
             g.Text(spec.Name, x + 64, top + 8, 152, 17, S.Favoured == role ? Gold : Cream);
             g.Text(why == "" ? Tr("Admissible", "Eligible") : why, x + 222, top + 9, 179, 15, why == "" ? Jade : Soft);
         }
@@ -264,10 +277,11 @@ public sealed partial class ValboisDungeonMod
             float top = y + 190 + 42 * i;
             bool hot = g.Hit(x + 437, top, 365, 38, () => { inspectId = u.Id; selected = u.Pos; Toggle(Panel.Info); });
             g.Fill(x + 437, top, 365, 38, hot ? Sea : PanelLight);
-            g.Text($"{mine.Data(u).Name} {u.Id}", x + 448, top + 8, 146, 17);
+            Portrait(g, u.Role, x + 438, top + 1, 36, 36, u.Id);
+            g.Text($"{mine.Data(u).Name} {u.Id}", x + 481, top + 8, 118, 17);
             g.Text(Activity(u), x + 606, top + 9, 117, 15, Soft);
             g.Bar(x + 734, top + 15, 56, u.Hp, mine.Data(u).Vie, u.Hp * 3 < mine.Data(u).Vie ? Red : Jade);
         }
-        g.Text((English ? $"Research   {Math.Min(100, 100 * S.Research / (2 * rules.Recherche * Hz))} %   ·   " : $"Recherche   {Math.Min(100, 100 * S.Research / (2 * rules.Recherche * Hz))} %   ·   ") + (mine.SlowSeal ? Tr("Sceau acquis", "Seal unlocked") : mine.Detection ? Tr("Détection acquise", "Detection unlocked") : Tr("Détection en attente", "Detection pending")), x + 438, y + 493, 367, 16, Lilac);
+        g.Text((English ? $"Research   {Math.Min(100, 100 * S.Research / (2 * mine.StudyTicks))} %   ·   " : $"Recherche   {Math.Min(100, 100 * S.Research / (2 * mine.StudyTicks))} %   ·   ") + (mine.SlowSeal ? Tr("Sceau acquis", "Seal unlocked") : mine.Detection ? Tr("Détection acquise", "Detection unlocked") : Tr("Détection en attente", "Detection pending")), x + 438, y + 493, 367, 16, Lilac);
     }
 }

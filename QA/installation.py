@@ -17,7 +17,7 @@ class Installation(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.tf = Path(self.temp.name)
-        self.pf = self.tf / "Profiles/dungeon-master-1-1"
+        self.pf = self.tf / "Profiles/dungeon-master-1-3"
         self.package = root / "dist" / setup.PACKAGE
         self.mods = self.pf / "Mods"
         self.game = self.tf / "Triforge"

@@ -23,23 +23,23 @@ partial class Checks
         Do(Tool.Dig, 11, 6, 13, 8);
         Do(Tool.Cancel, 11, 6, 12, 7);
         Do(Tool.Priority, 13, 8);
-        Assert(m.WorkSites.Count == 5 && c[At(13, 8)].Job.Urgent);
+        Assert(m.WorkSites.Count == 5 && c[Plot(13, 8)].Job.Urgent);
         Do(Tool.Dorm, 10, 17, 13, 19);
-        Assert(!m.OrderAt(At(10, 17), Tool.Dorm).Ok && s.Reserved == 48);
+        Assert(!m.OrderAt(Plot(10, 17), Tool.Dorm).Ok && s.Reserved == 48);
         Do(Tool.Cancel, 11, 17, 12, 17);
         Assert(s.Reserved == 40);
-        Run(35);
-        Assert(s.Spent == 40 && s.Reserved == 0 && s.Gold == 140);
-        Assert(Box(At(11, 8), At(13, 8)).All(p => c[p].Owned));
-        Assert(Box(At(11, 6), At(12, 7)).All(p => c[p].Land == Ground.Soil));
+        Run(55);
+        Assert(s.Spent == 40 && s.Reserved == 0 && s.Gold == 80);
+        Assert(Box(Plot(11, 8), Plot(13, 8)).All(p => c[p].Owned));
+        Assert(Box(Plot(11, 6), Plot(12, 7)).All(p => c[p].Land == Ground.Soil));
         Do(Tool.Dig, 20, 14);
-        Assert(!m.OrderAt(At(20, 14), Tool.Dig).Ok);
+        Assert(!m.OrderAt(Plot(20, 14), Tool.Dig).Ok);
         Run(40);
-        Assert(s.Extracted == 60 && s.Deposited == 60 && s.Transit == 0 && s.Loose == 0);
+        Assert(s.Extracted == 30 && s.Deposited == 30 && s.Transit == 0 && s.Loose == 0);
     }
     void Sales()
     {
-        int a = At(9, 14), b = At(10, 15);
+        int a = Plot(9, 14), b = Plot(10, 15);
         Opening(false);
         Assert(m.Preview(a, b, Tool.Sell).Count(x => x.Check.Ok) == 2);
         Assert(m.Capacity == 400 && s.Reserved == 116);
@@ -48,7 +48,7 @@ partial class Checks
         Assert(preview.Count(x => x.Check.Ok) == 3 && preview.Sum(x => x.Check.Price) == -6);
         foreach (var (p, chk) in preview)
             Assert(m.OrderAt(p, Tool.Sell) == chk);
-        Assert(m.Capacity == 100 && s.Loose == 86 && s.Gold == 100 && s.Reserved == 68);
+        Assert(m.Capacity == 100 && s.Loose == 26 && s.Gold == 100 && s.Reserved == 68);
         Assert(m.Check(b, Tool.Sell).Text == "Conservez un dépôt");
         Restore();
         Do(Tool.Treasury, 10, 14);
@@ -62,37 +62,37 @@ partial class Checks
     {
         m.R.Départ = s.Gold = 380;
         Do(Tool.Dig, 20, 14);
-        Run(18, () => s.Transit == 25);
-        Assert(s.Extracted == 60 && s.Loose == 35 && s.Deposited == 0 && s.Gold == 380);
+        Run(40, () => s.Transit == 25);
+        Assert(s.Extracted == 30 && s.Loose == 5 && s.Deposited == 0 && s.Gold == 380);
         Restore();
         var dead = s.People.Single(a => a.Cargo > 0);
         m.Hurt(dead, 500, Centre);
         m.Step();
-        Assert(s.Transit == 0 && s.Loose == 60 && s.FriendlyLost == 1);
+        Assert(s.Transit == 0 && s.Loose == 30 && s.FriendlyLost == 1);
         for (int k = 0; k < 400; k++)
         {
             m.Step();
             Invariants();
-            Assert(s.Deposited + s.Loose + s.Transit == 60, "valeur du gisement après décès");
+            Assert(s.Deposited + s.Loose + s.Transit == 30, "valeur du gisement après décès");
         }
-        Assert(s.Full && s.Deposited == 20 && s.Gold == 400 && s.Loose + s.Transit == 40);
+        Assert(s.Full && s.Deposited == 20 && s.Gold == 400 && s.Loose + s.Transit == 10);
         Restore();
         m.R.Prix[Tool.Treasury] = 0;
         Do(Tool.Treasury, 9, 16);
         Run(35);
-        Assert(m.Capacity == 500 && s.Deposited == 60 && s.Gold == 440 && !s.Full);
+        Assert(m.Capacity == 500 && s.Deposited == 30 && s.Gold == 410 && !s.Full);
         Do(Tool.Sell, 9, 16);
-        Assert(s.Gold == 400 && s.Loose == 40);
+        Assert(s.Gold == 400 && s.Loose == 10);
         Do(Tool.Treasury, 9, 16);
         Run(20);
-        Assert(s.Gold == 440 && s.Loose == 0);
+        Assert(s.Gold == 410 && s.Loose == 0);
     }
     void Rooms()
     {
         Do(Tool.Dorm, 10, 17, 14, 18);
-        Run(12);
+        Run(23);
         Assert(m.Count(Room.Dorm) == 5);
-        foreach (int q in new[] { At(11, 14), At(13, 14), At(18, 16), At(19, 16) })
+        foreach (int q in new[] { Plot(11, 14), Plot(13, 14), Plot(18, 16), Plot(19, 16) })
         {
             int p = m.AtCell[q] == null ? q : Ring.First(r => m.AtCell[r] == null);
             m.Spawn(Role.Sentinel, p);
@@ -114,8 +114,8 @@ partial class Checks
     void Access()
     {
         // La galerie d'entrée au nord se termine par une case étroite.
-        int a = At(21, 1), b = At(21, 2), side = At(20, 1);
-        Assert(m.Route(Centre - 64, a));
+        int a = Plot(21, 1), b = Plot(21, 2), side = Plot(20, 1);
+        Assert(m.Route(NearWell(0, -2), a));
         Do(Tool.Dig, 21, 1);
         Run(1, () => c[a].Job.Owner != 0);
         int worker = c[a].Job.Owner;
@@ -131,9 +131,9 @@ partial class Checks
     }
     void Relief()
     {
-        Assert(m.Hire() && s.Gold == 150 && s.People.Count == 5);
+        Assert(m.Hire() && s.Gold == 80 && s.People.Count == 5);
         Run(2);
-        Assert(m.Spend(150));
+        Assert(m.Spend(80));
         foreach (var u in s.People)
             m.Hurt(u, 500, Centre);
         Run(30);

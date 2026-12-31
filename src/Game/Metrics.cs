@@ -10,8 +10,8 @@ public sealed partial class ValboisDungeonMod
     {
         long previous;
         int count, agents, birds, humans, minimum = int.MaxValue, first, final;
-        readonly List<double> interval = [], render = [], step = [];
-        public void Observe(Mine game, long before)
+        readonly List<double> interval = [], render = [], step = [], hud = [];
+        public void Observe(Mine game, long before, long hudStart)
         {
             if (++count > 90)
             {
@@ -20,6 +20,7 @@ public sealed partial class ValboisDungeonMod
                 final = game.S.Time;
                 interval.Add(Stopwatch.GetElapsedTime(previous, before).TotalMilliseconds);
                 render.Add(Stopwatch.GetElapsedTime(before).TotalMilliseconds);
+                hud.Add(Stopwatch.GetElapsedTime(hudStart).TotalMilliseconds);
                 minimum = Math.Min(minimum, game.S.People.Count);
                 agents = Math.Max(agents, game.S.People.Count);
                 birds = Math.Max(birds, game.S.Birds.Count);
@@ -37,7 +38,7 @@ public sealed partial class ValboisDungeonMod
             if (interval.Count == 0)
                 return Tr("DM_PERF · mesure trop courte", "DM_PERF · sample too short");
             static double P95(List<double> a) => a.Count == 0 ? 0 : a.Order().ElementAt((int)((a.Count - 1) * .95));
-            return FormattableString.Invariant($"DM_PERF ticks={first}-{final} frames={interval.Count} mean={interval.Average():F3} p95={P95(interval):F3} max={interval.Max():F3} fps={1000 / interval.Average():F2} draw={render.Average():F3} drawP95={P95(render):F3} sim={step.DefaultIfEmpty().Average():F3} simP95={P95(step):F3} minAgents={minimum} maxAgents={agents} humans={humans} birds={birds}");
+            return FormattableString.Invariant($"DM_PERF ticks={first}-{final} frames={interval.Count} mean={interval.Average():F3} p95={P95(interval):F3} max={interval.Max():F3} fps={1000 / interval.Average():F2} draw={render.Average():F3} drawP95={P95(render):F3} sim={step.DefaultIfEmpty().Average():F3} simP95={P95(step):F3} minAgents={minimum} maxAgents={agents} humans={humans} birds={birds} hud={hud.Average():F3}");
         }
     }
     Metrics metrics;

@@ -34,6 +34,53 @@ public static class Emblems
         }
         switch (name)
         {
+            case "Mirror":
+                Bar(8, 12, 5, 7, Ink);
+                Bar(9, 13, 3, 5, Brass);
+                Bar(9, 14, 1, 4, Gold);
+                Ring(10, 8, 8, 8, Ink);
+                Ring(10, 8, 7, 7, Brass);
+                Ring(10, 8, 6, 6, Gold);
+                Ring(10, 8, 5, 5, Wine);
+                Ring(10, 8, 4, 5, RGB(0x568bcb));
+                Ring(10, 7, 4, 3, Mint);
+                Line(7, 8, 11, 4, Cream);
+                Line(9, 9, 12, 6, Cream);
+                Bar(9, 1, 3, 2, Violet);
+                Bar(9, 14, 3, 2, Violet);
+                break;
+            case "Keeper":
+                Ring(10,10,6,6,Iron);
+                Bar(5,10,11,6,Steel);
+                Bar(5,9,11,4,Ink);
+                Bar(7,10,2,2,Mint);
+                Bar(12,10,2,2,Mint);
+                Bar(10,5,1,11,Gold);
+                for (int i = 0; i < 5; i++)
+                {
+                    int y = 2 + (int)(Math.Sqrt(i) * 3);
+                    Bar(1+i,y,2,i/2+1,Gold);
+                    Bar(18-i,y,2,i/2+1,Gold);
+                }
+                Bar(7,15,7,3,Iron);
+                Bar(9,14,1,4,Ink);
+                Bar(12,14,1,4,Ink);
+                break;
+            case "Magic":
+                for (int i = 0; i < 8; i++)
+                {
+                    Bar(10-i/2,2+i,6-i/3,1,Gold);
+                    Bar(10-i/2,2+i,2,1,Cream);
+                    Bar(10-i/2,10+i,5-i/2,1,Gold);
+                    Bar(10-i/2,10+i,1,1,Cream);
+                }
+                Bar(6,9,9,2,Gold);
+                Bar(6,9,6,1,Cream);
+                Bar(2,5,5,1,Violet);
+                Bar(4,3,1,5,Violet);
+                Bar(14,14,5,1,Violet);
+                Bar(16,12,1,5,Violet);
+                break;
             case "Rune0":
                 Ring(10, 12, 6, 5, Wine);
                 Ring(10, 11, 5, 5, Red);

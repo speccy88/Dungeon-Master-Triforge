@@ -15,11 +15,16 @@ from profile import verify
 
 
 def assert_colony(s):
-    assert s["Gold"] + s["Spent"] + s["Transit"] + s["Loose"] == 180 + s["Extracted"] + s["Refunded"]
+    assert s["Gold"] + s["Spent"] + s["Transit"] + s["Loose"] == 120 + s["Extracted"] + s["Refunded"]
     assert s["Money"] >= 0 and s["Reserved"] >= 0
-    assert len(s["Grid"]) == 1024 and len({a["Id"] for a in s["People"]}) == len(s["People"])
+    rows = s["Grid"]["Rows"]
+    assert len(rows) == 64 and all(len(line) == 64 for line in rows)
+    assert all(0 <= int(p) < 4096 for p in s["Grid"]["Details"])
+    assert len({a["Id"] for a in s["People"]}) == len(s["People"])
+    assert sum(row.count("*") for row in rows) == len(s["Grid"]["Details"])
     assert len({a["Pos"] for a in s["People"]}) == len(s["People"])
-    assert sum(a["Role"] == 15 for a in s["People"]) <= 1
+    for role in (15,16):
+        assert sum(a["Role"] == role for a in s["People"]) <= 1
 
 
 def game(label, package, shots, keys="", mouse="", previous=None, live=False, extra=()):
@@ -31,6 +36,7 @@ def game(label, package, shots, keys="", mouse="", previous=None, live=False, ex
         mouse=mouse,
         previous=previous,
         title=True,
+        opening="valbois",
         live=live,
         extra=["--DM_DIRECT=1", *extra],
     )
@@ -47,7 +53,7 @@ def perf(label, package, previous=None):
         package,
         "1190",
         previous=previous,
-        keys="108-115:T" if previous else "",
+        keys="108-115:T;128-134:T" if previous else "",
         live=True,
         extra=["--DM_PERF=1"],
     )
@@ -56,7 +62,7 @@ def perf(label, package, previous=None):
     stats = json.loads((RUNS / label / "process.json").read_bytes())
     data["rssPeakMiB"] = round(max(a[2] for a in stats["cpu_rssKiB"]) / 1024, 1)
     data["sampleCount"] = len(stats["cpu_rssKiB"])
-    assert int(data["frames"]) > 700 and inputs(label)["vitesse"] == 1
+    assert int(data["frames"]) > 700 and inputs(label)["vitesse"] == 1 and not inputs(label).get("lent")
     assert int(data["maxAgents"]) >= 15 if previous else int(data["maxAgents"]) == 4
     return data
 
@@ -64,7 +70,7 @@ def perf(label, package, previous=None):
 def start():
     p = argparse.ArgumentParser()
     p.add_argument("prefix")
-    p.add_argument("--pack", default=ROOT / ".triforge/Packages/ValboisDungeon-1.1.0.tfmod", type=Path)
+    p.add_argument("--pack", default=ROOT / ".triforge/Packages/ValboisDungeon-1.3.0.tfmod", type=Path)
     p.add_argument("--only", choices=["saves", "controls", "siege", "timing"])
     a = p.parse_args()
     prefix = a.prefix + "_"
@@ -83,33 +89,41 @@ def start():
 
     if not a.only or a.only == "saves":
         dig = "500:832,264;700-708:832,264:L"
-        carried = game(prefix + "cargo", package, "225;475;705;1000;1241;1350", mouse=dig)
+        carried = game(prefix + "cargo", package, "225;475;705;1000;1241;2020;2100;2220;2270;2437", mouse=dig)
         assert [carried[k] for k in ("Gold", "Extracted", "Deposited", "Transit", "Loose")] == [
-            180,
-            60,
+            120,
+            30,
             0,
             25,
-            35,
+            5,
         ]
         resumed = game(prefix + "deposit", package, "110;325;700;2100", previous=prefix + "cargo")
         assert (
-            resumed["Gold"] == 240
-            and resumed["Deposited"] == 60
+            resumed["Gold"] == 150
+            and resumed["Deposited"] == 30
             and resumed["Transit"] == resumed["Loose"] == 0
         )
         slot = game(
             prefix + "state",
             package,
-            "233;320;580;1110;1340;1352;1365;1890;2370;2441;2450;2510;2770;3430",
+            "233;320;580;1110;1340;1352;1365;1890;2370;2441;2450;2510;2770;3430;4600",
             mouse=dig,
             keys="1350-1356:LeftShift,F1;2440-2445:F1",
         )
         assert (
-            slot["Gold"] == 240 and slot["Deposited"] == 60 and "reprise · 00:19" in log(prefix + "state")
+            slot["Gold"] == 150 and slot["Deposited"] == 30 and "reprise · 00:18" in log(prefix + "state")
         )
         assert (RUNS / (prefix + "state") / "profile/saves/save0.sav.mods").is_file()
+        safe = game(
+            prefix + "protected", package, "232;312;318;6700;7630;7830;7960;8700;8950", keys="311-316:T"
+        )
+        assert safe["Time"] > 2600 and safe["End"] == safe["Wave"] == safe["Hit"] == 0
+        assert safe["Well"] == 300 and not safe["Lanes"] and not safe["Queue"]
+        confirm = game(prefix + "optin", package, "221;342;474;612", keys="311-316:N", previous=prefix + "protected")
+        assert not confirm["FirstWaveCalled"] and confirm["Wave"] == 0
         lose = game(
-            prefix + "defeat", package, "232;312;318;6700;7630;7830;7960;8700;8950", keys="311-316:T"
+            prefix + "defeat", package, "232;312;342;390;460;610;1250;2050;3550",
+            keys="311-316:N", mouse="365:433,541;411-422:433,541:L"
         )
         assert lose["End"] == 2 and lose["Well"] == 0 and lose["Hit"] == 300
         again = game(
@@ -122,11 +136,12 @@ def start():
         assert (
             again["End"] == 0
             and again["Well"] == 300
-            and again["Gold"] == 180
+            and again["Gold"] == 120
             and len(again["People"]) == 4
             and again["Wave"] == 0
         )
         summary.update(
+            protectedTicks=safe["Time"],
             deathTicks=lose["Time"],
             replay=True,
             cargoBefore=[carried[k] for k in ("Gold", "Transit", "Loose")],
@@ -161,13 +176,13 @@ def start():
         assert_colony(victory)
         assert (
             victory["End"] == 1
-            and victory["HeroDead"]
+            and victory["HeroDead"] and victory["ZeldaArrived"] and victory["ZeldaDead"]
             and victory["HumanLost"] == 31
             and victory["Wave"] == 4
         )
-        assert victory["Extracted"] == victory["Deposited"] == 1030 and victory["Manufactured"] == 7
+        assert victory["Extracted"] == victory["Deposited"] == 600 and victory["Manufactured"] == 7
         trace = log(prefix + "win")
-        assert trace.count("arrivée Hero #") == 1 and trace.count("arrivée ") == 31
+        assert trace.count("arrivée Hero #") == trace.count("arrivée Zelda #") == 1 and trace.count("arrivée ") == 31
         assert all(s + " Wave" in trace for s in ("03:15", "07:15", "11:15", "15:15"))
         restart = Play()
         restart.campaign()
@@ -188,6 +203,7 @@ def start():
             previous=prefix + "break",
         )
         assert "arrivée Hero #" not in log(prefix + "finish") and resumed == victory
+        assert log(prefix + "finish").count("arrivée Zelda #") == 1
         summary.update(
             victory={
                 k: victory[k]

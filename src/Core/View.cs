@@ -14,6 +14,7 @@ public sealed class View
     public int ScreenX(int p) => (X(p) * 16 + 8 - X0) * Zoom + OffsetX;
     public int ScreenY(int p) => (Y(p) * 16 + 8 - Y0) * Zoom + OffsetY;
     public int Normal => Math.Clamp((int)Math.Round(Math.Min(Width / 402f, Height / 240f)), 2, 7);
+    public int Overview => Math.Max(1, Math.Min(Width, Height) / Pixels);
     public void Resize(int w, int h)
     {
         if (Width == w && Height == h)
@@ -38,15 +39,15 @@ public sealed class View
     public void Change(int step, int sx, int sy)
     {
         int x = MapX(sx), y = MapY(sy);
-        Zoom = Math.Clamp(Zoom + step, Math.Max(1, Normal - 2), Normal + 3);
+        Zoom = Math.Clamp(Zoom + step, Math.Min(Normal, Overview), Normal + 3);
         Pan(x - MapX(sx), y - MapY(sy));
     }
     void Clamp()
     {
         // Marges sous les panneaux, y compris au bord. Un petit zoom cadre la mine entière.
         int gutter = WorldWidth * 21 / 100;
-        X0 = WorldWidth >= 512 + 2 * gutter ? (512 - WorldWidth) / 2 : Math.Clamp(X0, -gutter, 512 + gutter - WorldWidth);
+        X0 = WorldWidth >= Pixels + 2 * gutter ? (Pixels - WorldWidth) / 2 : Math.Clamp(X0, -gutter, Pixels + gutter - WorldWidth);
         int top = WorldHeight / 5, bottom = WorldHeight / 4;
-        Y0 = WorldHeight >= 512 + top + bottom ? (512 - WorldHeight) / 2 : Math.Clamp(Y0, -top, 512 + bottom - WorldHeight);
+        Y0 = WorldHeight >= Pixels + top + bottom ? (Pixels - WorldHeight) / 2 : Math.Clamp(Y0, -top, Pixels + bottom - WorldHeight);
     }
 }

@@ -34,8 +34,9 @@ public sealed partial class Mine
     }
     public int Count(Room room) => Stations[(int)room].Count;
     public int FreeBeds => Count(Room.Dorm) - OccupiedBeds.Count;
-    public bool Detection => S.Research >= R.Recherche * Hz;
-    public bool SlowSeal => S.Research >= 2 * R.Recherche * Hz;
+    public int MaxWell => R.Puits + S.Seals * Hyrule.SealHp;
+    public bool Detection => S.Research >= StudyTicks;
+    public bool SlowSeal => S.Research >= 2 * StudyTicks;
     public Stats Data(Unit u) => R.Unités[u.Role];
     public Unit Find(int id) => id > 0 ? S.People.Find(a => a.Id == id) : null;
     public int Value(Cell c) => c.Land == Ground.Ore ? (c.Vein < 0 ? R.Filon : R.FilonRiche).Sum() : 0;
@@ -43,52 +44,46 @@ public sealed partial class Mine
     public bool Full => S.Gold >= Capacity || Count(Room.Treasury) == 0;
     public Action<string> Trace;
     public Wave[] Waves => R.Campaign(S.Realm);
-    public Mine(Rules rules, string[] map, Colony state = null, Realm realm = Realm.Valbois)
+    public Mine(Rules rules, string[] map, Colony state = null, Realm realm = Realm.Valbois, string imprint = null, int seals = 0)
     {
         R = rules;
         S = state ?? new Colony { Realm = realm };
+        if (state?.Grid is { Length: LegacySide * LegacySide })
+            GrowLegacyMap(map);
         if (state == null)
         {
             if (map.Length != N || map.Any(row => row.Length != N))
-                throw new InvalidDataException(Tr("Carte 32 × 32 attendue", "Expected a 32 × 32 map"));
+                throw new InvalidDataException(Tr("Carte 64 × 64 attendue", "Expected a 64 × 64 map"));
             for (int p = 0; p < Size; p++)
             {
                 char ch = map[Y(p)][X(p)];
-                C[p] = new Cell
-                {
-                    Land = ch switch
-                    {
-                        '~' => Ground.Soil,
-                        '#' => Ground.Stone,
-                        '^' => Ground.Lava,
-                        'O' => Ground.Well,
-                        '1' or '2' or '3' or '+' => Ground.Ore,
-                        '_' or '$' or '.' or 'A' or 'B' or 'C' => Ground.Floor,
-                        _ => throw new InvalidDataException((English ? $"Symbol {ch}" : $"Symbole {ch}"))
-                    },
-                    Owned = ch is '$' or '_',
-                    Room = ch == '$' ? Room.Treasury : Room.None,
-                    Vein = ch is '1' or '2' or '3' ? ch - '1' : -1
-                };
+                C[p] = Cell.FromMap(ch);
                 if (ch is 'A' or 'B' or 'C')
                     S.Gates[ch - 'A'] = p;
             }
             S.Gold = R.Départ;
-            S.Well = R.Puits;
+            S.Seals = realm.OnRoute() ? Math.Clamp(seals, 0, Hyrule.Shadow.Length) : 0;
+            S.Well = MaxWell;
+            if (realm.Dark())
+                Reflect(imprint);
             S.NextWave = Waves[0].À * Hz;
             S.NextGuest = R.Arrivée * Hz;
-            foreach (int p in new[] { At(15, 14), At(10, 15), At(18, 18), At(13, 17) })
+            foreach (int p in new[] { NearWell(-1, -2), NearWell(-6, -1), NearWell(2, 2), NearWell(-3, 1) })
                 Spawn(Role.Miner, p);
-            S.People[0].Goal = At(17, 14);
-            S.People[1].Goal = At(9, 14);
+            S.People[0].Goal = NearWell(1, -2);
+            S.People[1].Goal = NearWell(-7, -2);
         }
-        if (S.Version != 1 || !Enum.IsDefined(S.Realm) || C is not { Length: Size } || C.Any(c => c == null) ||
+        if (S.Version != 1 || S.MirrorVeins is not { Length: <= 4 } || S.MirrorVeins.Any(p => !Valid(p)) || (uint)S.Seals > Hyrule.Shadow.Length || !Enum.IsDefined(S.Realm) || C is not { Length: Size } || C.Any(c => c == null) ||
             S.Gates is not { Length: 3 } || S.Gates.Any(p => !Valid(p) || C[p].Land != Ground.Floor) ||
             S.Sound is not { Length: 3 } || S.Wave < 0 || S.Wave > Waves.Length)
             throw new InvalidDataException(Tr("Partie incompatible", "Incompatible save"));
         foreach (var u in S.People)
             AtCell[u.Pos] = u;
         Rebuild();
+        if (state == null && realm.Dark() && imprint != null)
+            S.MirrorVeins = SurveyMirror();
+        // Apply the opening rule to a pre-attack save before painting its first frame.
+        HoldFirstWave();
     }
     public Unit Spawn(Role role, int pos)
     {
@@ -274,6 +269,7 @@ public sealed partial class Mine
         S.Time++;
         S.Events.RemoveAll(e => S.Time - e.Born >= e.Life);
         S.Notices.RemoveAll(n => n.Until <= S.Time);
+        ExpirePhantom();
         ResolvePower();
         Breeding();
         Siege();
@@ -287,6 +283,8 @@ public sealed partial class Mine
                 Worker(a);
             else if (a.Human)
                 Invade(a);
+            else if (a.Role == Role.Phantom)
+                Hunt(a);
             else
                 Resident(a);
         }
@@ -301,7 +299,9 @@ public sealed partial class Mine
         }
         if (S.Well <= 0)
             S.End = Result.Lost;
-        else if (S.HeroDead && S.Wave == Waves.Length && !S.WaveOn)
+        // A pre-1.2 finale may already be in progress with no Zelda in its queue.
+        else if (S.Wave == Waves.Length && !S.WaveOn &&
+            (!S.Realm.Royal() || S.HeroDead && (!S.ZeldaArrived || S.ZeldaDead)))
             S.End = Result.Won;
     }
 }

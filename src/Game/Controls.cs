@@ -1,4 +1,5 @@
 using Triforge.Api;
+using Tool = ValboisDungeon.Core.Tool;
 using Triforge.Presentation.Ui;
 using Microsoft.Xna.Framework;
 using Keys = Microsoft.Xna.Framework.Input.Keys;
@@ -11,7 +12,7 @@ public sealed partial class ValboisDungeonMod
 {
     enum Panel
     {
-        None, Rooms, Defence, Well, Info, Help, Confirm, Shortcuts, Realms, War, Plans
+        None, Rooms, Defence, Well, Info, Help, Confirm, Shortcuts, Realms, War, Plans, Bestiary
     }
     Panel panel;
     Tool tool;
@@ -40,8 +41,15 @@ public sealed partial class ValboisDungeonMod
             commands[key] = ctl;
             if (report)
                 Log($"commande {key} = {ctl.KeyboardText} / {ctl.ControllerText}");
-            ctl.Pressed.Subscribe(() => { if (playing && Game.World.IsPlaying && (S.End == Result.Running || key == "cartes") &&
-                (!StrategyOpen || key is "cartes" or "guide" or "conseil")) action(); });
+            ctl.Pressed.Subscribe(() =>
+            {
+                if (!playing || !Game.World.IsPlaying || engineMenu)
+                    return;
+                bool travel = key is "cartes" or "miroir";
+                bool info = panel != Panel.Realms && key is "guide" or "conseil";
+                if (travel || S.End == Result.Running && (!StrategyOpen || info))
+                    action();
+            });
         }
         for (int i = 0; i < 7; i++)
         {
@@ -49,25 +57,37 @@ public sealed partial class ValboisDungeonMod
             KeyAction($"outil{i}", Label(which), Keys.D1 + i, () => Choose(which));
         }
         KeyAction("conseil", Tr("Conseil de guerre", "War table"), Keys.D0, () => Toggle(Panel.War));
-        KeyAction("cartes", Tr("Choisir une mine", "Choose a mine"), Keys.D9, () => Toggle(Panel.Realms));
+        KeyAction("miroir", Tr("Miroir magique", "Magic Mirror"), Keys.Y, ShowMirror);
+        KeyAction("cartes", Tr("Carte du monde", "World map"), Keys.D9, () => Toggle(Panel.Realms));
         KeyAction("pont", Label(Tool.Bridge), Keys.D8, () =>
         {
-            if (S.Realm == Realm.Rift)
+            if (S.Realm.Crossings())
                 Choose(Tool.Bridge);
             else
-                Says(Tr("Les ponts se construisent dans la Faille [9]", "Bridges are available in Ember Rift [9]"));
+                Says(Tr("Un pont nécessite de l'eau ou de la lave", "Bridges need water or lava"));
         });
         KeyAction("inspection", Tr("Inspecter", "Inspect"), Keys.I, () => Choose(Tool.Inspect));
         KeyAction("defense", Tr("Défendre", "Defend"), Keys.F, () => Toggle(Panel.Defence));
         KeyAction("ralliement", Tr("Rallier", "Rally"), Keys.R, () => Choose(Tool.Rally));
+        KeyAction("fantome", Tr("Chevalier fantôme", "Phantom Knight"), Keys.End, () => SelectPower(Mine.PhantomPower));
         KeyAction("priorite", Tr("Priorité", "Priority"), Keys.U, () => Choose(Tool.Priority));
         KeyAction("annuler", Tr("Annuler un chantier", "Cancel job"), Keys.B, () => Choose(Tool.Cancel));
         KeyAction("vendre", Tr("Vendre", "Sell"), Keys.L, () => Choose(Tool.Sell));
         KeyAction("puits", Tr("Puits", "Well"), Keys.W, () => Toggle(Panel.Well));
         KeyAction("guide", "Guide", Keys.H, () => Toggle(Panel.Help));
         KeyAction("pause", Tr("Pause tactique", "Tactical pause"), Keys.Space, () => paused = !paused);
-        KeyAction("vitesse", Tr("Vitesse", "Speed"), Keys.T, () => speed = 3 - speed);
-        KeyAction("vague", Tr("Appeler l'assaut", "Call next wave"), Keys.N, () => mine.CallWave());
+        KeyAction("vitesse", Tr("Vitesse", "Speed"), Keys.T, CycleSpeed);
+        KeyAction("vague", Tr("Appeler l'assaut", "Call next wave"), Keys.N, () =>
+        {
+            // A single keypress must never release a protected first wave.
+            if (mine.Protected)
+            {
+                if (panel != Panel.Defence)
+                    Toggle(Panel.Defence);
+            }
+            else
+                mine.CallWave();
+        });
         KeyAction("orienter", Tr("Orienter", "Rotate"), Keys.O, Rotate);
         KeyAction("rapprocher", Tr("Zoom avant", "Zoom in"), Keys.PageUp, () => Zoom(1), "R2");
         KeyAction("eloigner", Tr("Zoom arrière", "Zoom out"), Keys.PageDown, () => Zoom(-1), "L2");
@@ -79,6 +99,7 @@ public sealed partial class ValboisDungeonMod
     void Choose(Tool mode)
     {
         tool = mode;
+        shelf = ShelfFor(mode);
         panel = Panel.None;
         CancelDrag();
         if (report)
@@ -114,6 +135,8 @@ public sealed partial class ValboisDungeonMod
         CancelDrag();
         focus = 0;
         panel = panel == next ? Panel.None : next;
+        if (panel == Panel.Realms)
+            BeginBoard();
         if (panel == Panel.Plans)
             planImage = null;
         if (report)
@@ -135,6 +158,12 @@ public sealed partial class ValboisDungeonMod
         if (anchor >= 0)
         {
             CancelDrag();
+            return;
+        }
+        if (panel == Panel.Bestiary)
+        {
+            Toggle(bookParent);
+            focus = bookReturnFocus;
             return;
         }
         if (panel != Panel.None)
@@ -169,21 +198,17 @@ public sealed partial class ValboisDungeonMod
         {
             var cast = mine.OrderAt(p, tool);
             if (cast.Ok)
+            {
+                bool summoned = tool == Tool.Phantom;
                 Choose(Tool.Inspect);
+                if (summoned)
+                    shelf = Shelf.Powers;
+            }
             else
                 Says(cast.Text);
             return;
         }
-        int n = 0;
-        string reason = null;
-        foreach (int q in Box(tool == Tool.Rally ? p : start, p))
-        {
-            var chk = mine.OrderAt(q, tool, heading);
-            if (chk.Ok)
-                n++;
-            else
-                reason ??= chk.Text;
-        }
+        var (n,reason) = mine.OrderArea(start,p,tool,heading);
         if (reason != null)
             Says((n > 0 ? (English ? $"{n} accepted · " : $"{n} retenu(s) · ") : "") + reason);
     }
@@ -247,6 +272,12 @@ public sealed partial class ValboisDungeonMod
         bool blocked = covers.Any(r => r.Contains(x, y));
         if (over && mouse.Left.IsPressed && blocked)
         {
+            if (panel == Panel.War && warMap.Contains(x, y))
+            {
+                Back();
+                Focus(MapTile(x, y));
+                return;
+            }
             var button = targets.LastOrDefault(b => b.rect.Contains(x, y));
             CancelDrag();
             button.run?.Invoke();
@@ -254,12 +285,24 @@ public sealed partial class ValboisDungeonMod
         }
         if (exhibit)
             return;
+        if (panel == Panel.Realms)
+        {
+            BoardInput(pressed);
+            return;
+        }
+        if (panel == Panel.Bestiary)
+        {
+            BookInput(pressed);
+            if (over && mouse.Left.IsPressed && !blocked)
+                Back();
+            return;
+        }
         if (S.End == Result.Running && !StrategyOpen)
         {
             if ((pressed & Buttons.Start) != 0)
                 paused = !paused;
             if ((pressed & Buttons.Select) != 0)
-                speed = 3 - speed;
+                CycleSpeed();
             if ((pressed & Buttons.X) != 0)
                 Toggle(Panel.Well);
         }
@@ -282,12 +325,12 @@ public sealed partial class ValboisDungeonMod
         {
             if (mouse.Wheel != 0)
             {
-                view.Change(Math.Sign(mouse.Wheel), x, y);
+                view.Change(Math.Sign(mouse.Wheel), x - playArea.X, y - playArea.Y);
                 if (report)
                     Log($"zoom {view.Zoom}x");
             }
             if (moved || mouse.Left.IsPressed || mouseDrag)
-                cursor = view.CellAt(x, y);
+                cursor = view.CellAt(x - playArea.X, y - playArea.Y);
             if (mouse.Left.IsPressed && cursor >= 0)
             {
                 anchor = cursor;
@@ -349,7 +392,8 @@ public sealed partial class ValboisDungeonMod
         Tool.Claim => Tr("Revendiquer", "Claim"),
         Tool.Cinder => RuneName(0),
         Tool.Mend => RuneName(2),
-        Tool.Bridge => Tr("Pont de basalte", "Basalt bridge"),
+        Tool.Phantom => RuneName(Mine.PhantomPower),
+        Tool.Bridge => Tr("Pont", "Bridge"),
         _ => Tr("Annuler", "Cancel")
     };
 }

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Triforge.Api;
+using Tool = ValboisDungeon.Core.Tool;
 using Triforge.Presentation.Ui;
 using Microsoft.Xna.Framework;
 using ValboisDungeon.Core;
@@ -12,9 +13,9 @@ public sealed partial class ValboisDungeonMod : Mod
 {
     public override string Id => "ValboisDungeon";
     public override string Name => "Dungeon Master";
-    public override Version Version => new(1, 1, 0);
+    public override Version Version => new(1, 3, 0);
     public override string Author => "Valbois";
-    public override string Description => "Dig for rupees, raise monsters and defend two underground colonies. Build bridges in Ember Rift and plan four waves at the war table. Single-player, English and French. Use a separate profile.";
+    public override string Description => "Raise a colony under Hyrule. Win nine sieges, reflect the dungeons into the Dark World, or play two standalone mines. Single-player, English and French. Use a separate profile.";
     public override void LoadServer(ModServer server)
     {
     } // Jeu solo.
@@ -29,16 +30,26 @@ public sealed partial class ValboisDungeonMod : Mod
     Scene scene;
     readonly View view = new();
     bool playing, report, paused, diagnose, exhibit, engineMenu;
+    // Keep the old 0..5 animation phase and 1x/2x save values. Half speed
+    // advances the animation on alternate frames, including across a reload.
     int ticks, speed = 1, slot;
+    bool halfFrame;
+    void SetSpeed(int value)
+    {
+        speed = Math.Clamp(value, 0, 2);
+        halfFrame = false;
+    }
+    void CycleSpeed() => SetSpeed((speed + 1) % 3);
     double cost;
     Vector2 origin, scale;
+    Rectangle playArea;
     public override void Load(ModContext ctx)
     {
         context = ctx;
         English = Game.Launch.Get("DM_LANG", ctx.Settings.Get("language", "en")) != "fr";
         content = ctx.PathOf("Content");
         rules = Rules.Load(content);
-        maps = new[] { "valbois.map", "rift.map" }.Select(name => File.ReadAllLines(Path.Combine(content, name))).ToArray();
+        maps = Enum.GetValues<Realm>().Select(r => File.ReadAllLines(Path.Combine(content, r.FileName()))).ToArray();
         report = Game.Launch.Get("DM_LOG", "0") == "1";
         if (Game.Launch.Get("DM_PERF", "0") == "1")
         {
@@ -73,7 +84,8 @@ public sealed partial class ValboisDungeonMod : Mod
         {
             engineMenu = true;
             CancelDrag();
-            panel = Panel.None;
+            if (panel != Panel.Realms)
+                panel = Panel.None;
             exhibit = false;
             Save();
         });
@@ -88,10 +100,8 @@ public sealed partial class ValboisDungeonMod : Mod
                 Paint(p);
         });
     }
-    // Preserve every original Valbois key. A second colony and its camera live in
-    // the same Triforge file. Only the active mine is stepped or written.
-    static string ColonyKey(Realm realm) => realm == Realm.Rift ? "faille" : "colonie";
-    static string Prefix(Realm realm) => realm == Realm.Rift ? "rift_" : "";
+    // One independent colony per site. The two free-play games retain their
+    // original save keys, even after importing a pre-campaign slot.
     public override void OnSaving(ModFileData data)
     {
         if (playing && data.File == slot)
@@ -100,15 +110,24 @@ public sealed partial class ValboisDungeonMod : Mod
     void Write(ModFileData data)
     {
         data.Set("dungeonMaster", 1);
-        string prefix = Prefix(S.Realm);
+        string prefix = S.Realm.Prefix();
         data.Set("realm", (int)S.Realm);
-        data.Set(ColonyKey(S.Realm), S);
+        data.Set(S.Realm.Key(), S);
         data.Set(prefix + "status", new[] { S.Time, S.Well, S.Wave, (int)S.End });
+        data.Set("campaignBoard", panel == Panel.Realms);
+        if (panel == Panel.Realms)
+            data.Set("campaignSelection", (int)chosen);
         if (S.End == Result.Won)
+        {
             data.Set(prefix + "best", Math.Max(data.Get(prefix + "best", 0), Stars));
+            if (mine.Imprint() is { } stamp)
+                data.Set(prefix + "imprint", stamp);
+        }
         data.Set(prefix + "language", Language);
         data.Set(prefix + "phase", ticks);
-        data.Set(prefix + "vitesse", speed);
+        data.Set(prefix + "vitesse", Math.Max(speed, 1));
+        data.Set(prefix + "lent", speed == 0);
+        data.Set(prefix + "demiPas", halfFrame);
         data.Set(prefix + "pause", paused);
         data.Set(prefix + "curseur", cursor);
         data.Set(prefix + "outil", (int)tool);
@@ -150,39 +169,57 @@ public sealed partial class ValboisDungeonMod : Mod
             Leave();
             return;
         }
-        Realm realm = requested ?? (restart ? S.Realm : data.Get("realm", 0) == 1 ? Realm.Rift : Realm.Valbois);
-        string key = ColonyKey(realm), prefix = Prefix(realm);
+        bool first = !data.Has("realm") && !data.Has(Realm.Valbois.Key());
+        Realm realm = requested ?? (restart ? S.Realm : (Realm)data.Get("realm", first ? (int)Realm.Woods : 0));
+        if (!Enum.IsDefined(realm))
+            throw new InvalidDataException(Tr("Région inconnue", "Unknown region"));
+        string key = realm.Key(), prefix = realm.Prefix();
         Colony save = restart ? null : data.Get<Colony>(key);
         if (!restart && data.Has(key) && (save == null || save.Realm != realm))
             throw new InvalidDataException(Tr("Partie illisible. Copiez la sauvegarde avant de la restaurer.", "Unreadable save. Back up your file before restoring it."));
         if (save != null && data.Get(prefix + "language", "fr") != Language)
             save.Notices.Clear();
-        mine = new(rules, maps[(int)realm], save, realm);
+        bool expand = save?.Grid?.Length == Mine.LegacySide * Mine.LegacySide;
+        string imprint = realm.Dark() && save == null ? data.Get<string>(realm.Light().Prefix() + "imprint") : null;
+        int seals = Hyrule.Shadow.Count(r => data.Get(r.Prefix() + "best", 0) > 0);
+        mine = new(rules, maps[(int)realm], save, realm, imprint, seals);
         if (report)
             mine.Trace = Log;
         ticks = save == null ? 0 : data.Get(prefix + "phase", 0);
-        speed = save == null ? 1 : data.Get(prefix + "vitesse", 1);
+        SetSpeed(save == null ? 1 : data.Get(prefix + "lent", false) ? 0 : data.Get(prefix + "vitesse", 1));
+        halfFrame = speed == 0 && data.Get(prefix + "demiPas", false);
         paused = save != null && data.Get(prefix + "pause", false);
         diagnose = exhibit = false;
         CancelDrag();
         panel = Panel.None;
         view.Zoom = view.Normal;
         view.Center(Centre);
-        cursor = save == null ? At(20, 14) : data.Get(prefix + "curseur", Centre);
+        cursor = save == null ? NearWell(4, -2) : data.Get(prefix + "curseur", Centre);
+        if (expand) cursor = Mine.ExpandCell(cursor);
         tool = save == null ? Tool.Dig : (Tool)data.Get(prefix + "outil", 0);
         int[] camera = save == null ? null : data.Get<int[]>(prefix + "cadrage");
         if (camera is { Length: 5 } && camera[3] == view.Width && camera[4] == view.Height)
         {
             view.Zoom = camera[2];
-            view.X0 = camera[0];
-            view.Y0 = camera[1];
+            view.X0 = camera[0] + (expand ? Mine.Padding * 16 : 0);
+            view.Y0 = camera[1] + (expand ? Mine.Padding * 16 : 0);
         }
-        previous = Buttons.None;
+        // A held confirmation must not start digging in the new colony.
+        if (!restart && requested == null) previous = Buttons.None;
         focus = repeat = heading = listOffset = nextNoise = 0;
-        goalsHidden = false;
+        shelf = ShelfFor(tool);
+        rosterPage = 0;
         direct = false;
         playing = true;
         Game.Mouse.ShowsPointer = true;
+        planImage = null;
+        if (!restart && requested == null && (first || data.Get("campaignBoard", false)))
+        {
+            Toggle(Panel.Realms);
+            var selection = (Realm)data.Get("campaignSelection", (int)chosen);
+            if (selection.OnRoute())
+                chosen = selection;
+        }
         foreach (var part in Enum.GetValues<HudPart>())
             Game.Ui.Hud.SetPart(part, 0, 0, true);
         Log($"Dungeon Master · emplacement {slot} · {(save == null ? "fondation" : "reprise")} · {Clock(S.Time)} · {realm}");
@@ -201,11 +238,18 @@ public sealed partial class ValboisDungeonMod : Mod
             if (report)
                 Log($"Camera indépendante · {Game.Camera} · cellule native {Game.World.Tiles.ShownAt(Game.Link.X, Game.Link.Y)}");
         }
-        if (!context.FileData.Has(ColonyKey(S.Realm)))
+        if (!context.FileData.Has(S.Realm.Key()))
             Save();
+        if (panel == Panel.Realms) boardTime++;
         if (TimeStopped || S.End != Result.Running)
             return;
-        ticks += speed;
+        if (speed == 0)
+        {
+            halfFrame = !halfFrame;
+            if (halfFrame)
+                return;
+        }
+        ticks += Math.Max(speed, 1);
         if (ticks >= 6)
         {
             ticks -= 6;
@@ -232,12 +276,23 @@ public sealed partial class ValboisDungeonMod : Mod
         long before = metrics == null ? 0 : Stopwatch.GetTimestamp();
         origin = p.GamePoint(0, 0);
         scale = (p.GamePoint(256, 256) - origin) / 256f;
-        view.Resize(p.Width, p.Height);
-        var image = scene.Draw(mine, view, ticks, tool, cursor, anchor, heading, anchor >= 0);
+        var area = PlayArea(p);
+        if (report && playArea != area)
+            Log($"HUD {p.Width}x{p.Height} play={area.X},{area.Y},{area.Width},{area.Height}");
+        playArea = area;
+        view.Resize(area.Width, area.Height);
         p.Fill(new(0, 0, p.Width, p.Height), new Color(14, 12, 21));
-        p.Pixels(image.W, image.H, image.Bits, new(view.OffsetX, view.OffsetY, image.W * view.Zoom, image.H * view.Zoom));
+        if (panel == Panel.Realms && !exhibit)
+        {
+            CampaignScreen(p);
+            return;
+        }
+        var image = scene.Draw(mine, view, ticks, tool, cursor, anchor, heading, anchor >= 0);
+        p.Pixels(image.W, image.H, image.Bits, new(area.X + view.OffsetX, area.Y + view.OffsetY,
+            image.W * view.Zoom, image.H * view.Zoom));
+        long hudStart = metrics == null ? 0 : Stopwatch.GetTimestamp();
         Hud(p);
         if (!engineMenu)
-            metrics?.Observe(mine, before);
+            metrics?.Observe(mine, before, hudStart);
     }
 }

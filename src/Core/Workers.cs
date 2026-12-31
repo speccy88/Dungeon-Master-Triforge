@@ -4,6 +4,33 @@ namespace ValboisDungeon.Core;
 
 public sealed partial class Mine
 {
+    public int WorkNeeded(Tool tool, Cell tile)
+    {
+        var times = R.Travaux;
+        return tool switch
+        {
+            Tool.Dig when tile.Land == Ground.Ore => tile.Vein < 0 ? times.Filon : times.FilonRiche,
+            Tool.Dig when S.Realm == Realm.Desert => (times.Terre + 1) / 2,
+            Tool.Dig => times.Terre,
+            Tool.Claim => times.Sol,
+            Tool.Wall => times.Mur,
+            Tool.Bridge => times.Pont,
+            Tool.Forge or Tool.Archive => times.Spécialité,
+            >= Tool.Door and <= Tool.Fix => times.Pose,
+            _ => times.Salle
+        };
+    }
+
+    public (int Done, int Total) Progress(Cell tile)
+    {
+        if (tile.Job is not { } job)
+            return (0, 0);
+        if (!job.Factory)
+            return (job.Work, WorkNeeded(job.What, tile));
+        // Factory orders keep the smith's progress separate from the imp's last step.
+        return !job.Made ? (job.Work, CraftTicks) : (Find(job.Carrier)?.Busy ?? 0, R.Travaux.Pose);
+    }
+
     public bool Hire()
     {
         if (S.PendingWorker > 0 || S.Money < R.Lutin)
@@ -227,22 +254,15 @@ public sealed partial class Mine
             return;
         }
         a.Face = Dir(a.Pos, q);
-        int time = j.What switch
-        {
-            Tool.Dig => t.Land == Ground.Ore ? 26 : 13,
-            Tool.Claim => 4,
-            Tool.Wall => 18,
-            Tool.Bridge => 20,
-            _ => 8
-        };
-        if (j.Factory)
-            time = 5;
+        int time = WorkNeeded(j.What, t);
         int work = Haste ? 2 : 1;
-        a.Busy += work;
+        // Leave completed work on the tile if the crew has to flee or change jobs.
+        a.Busy = Math.Min(time, (j.Factory ? a.Busy : j.Work) + work);
+        if (!j.Factory)
+            j.Work = a.Busy;
         a.Swing = S.Time + 3;
         if (a.Act == Act.Dig)
         {
-            a.Busy = j.Work += work;
             t.Cracks = Math.Min(3, a.Busy * 4 / time);
             if ((a.Busy - 1) % 4 < work)
                 Emit(Fx.Dust, q, a.Pos);

@@ -59,6 +59,13 @@ public sealed partial class ValboisDungeonMod
             e.Held = nameFrames == 75 ? Buttons.A : nameFrames > 83 && nameFrames % 15 == 0 ? Buttons.Start : Buttons.None;
         }
     }
+    string emblem, badge;
+    void Medallion(UiPainter p, Rectangle dest)
+    {
+        emblem ??= context.PathOf("package/icon.png");
+        badge ??= context.PathOf("Content/medal.png");
+        p.Photo(dest.Width <= 120 ? badge : emblem, dest);
+    }
     Pixel frontispiece;
     void Title(UiPainter p)
     {
@@ -67,9 +74,10 @@ public sealed partial class ValboisDungeonMod
         int factor = Math.Max(1, Math.Min(p.Width / 320, p.Height / 180));
         int w = factor * 320, h = factor * 180, x = (p.Width - w) / 2, y = (p.Height - h) / 2;
         p.Pixels(320, 180, frontispiece.Bits, new(x, y, w, h));
-        var g = new Brush(this, p);
+        Medallion(p, new(x + 120 * factor, y + 8 * factor, 80 * factor, 80 * factor));
+        var g = new Brush(this, p, new Rectangle(0, 0, p.Width, p.Height));
         float cy = (y + 137 * factor) / g.Scale;
-        string prompt = direct ? Tr("Valbois et la Faille ardente", "Valbois and Ember Rift") : (English ? $"{Binding(Buttons.Start)}     Choose a save slot" : $"{Binding(Buttons.Start)}     Choisir une partie");
+        string prompt = direct ? Tr("Les deux mondes d'Hyrule", "Two worlds of Hyrule") : (English ? $"{Binding(Buttons.Start)}     Choose a save slot" : $"{Binding(Buttons.Start)}     Choisir une partie");
         g.Text(prompt, g.W / 2, cy, g.W * .46f, 24, Cream, true);
         if (direct)
         {

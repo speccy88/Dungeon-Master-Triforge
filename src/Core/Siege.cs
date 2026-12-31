@@ -4,10 +4,67 @@ namespace ValboisDungeon.Core;
 
 public sealed partial class Mine
 {
+    // Three reachable, fully emerged combatants. Workers and departing recruits
+    // do not protect the well. Recruitment, construction and pay all keep running.
+    public const int OpeningGuard = 3;
+    public int Defenders => S.People.Count(a => a.Resident && a.Alive && !a.Leaving &&
+        a.Act != Act.Emerge && Linked[a.Pos] && Data(a).Dégâts > 0);
+    public bool Protected => S.End == Result.Running && S.Wave == 0 && !S.FirstWaveCalled &&
+        Defenders < OpeningGuard;
+
+    void HoldFirstWave()
+    {
+        if (!Protected)
+            return;
+        // Leave one complete warning interval after the last protected tick.
+        // A recalled warning must not consume noise or leave a phantom frontier.
+        S.NextWave = Math.Max(S.NextWave, S.Time + R.Préavis * Hz + 1);
+        if (S.Lanes.Length == 0)
+            return;
+        var gates = S.Lanes.Select(i => S.Gates[i]).ToArray();
+        S.Notices.RemoveAll(n => n.Warning && gates.Contains(n.Pos));
+        S.Events.RemoveAll(e => e.Kind == Fx.Warning && gates.Contains(e.Pos));
+        S.Lanes = [];
+        Say(Tr("Puits protégé · renforcez la garde", "Well protected · recruit more defenders"), Centre);
+    }
+
+    // Rescue an undefended opening from older versions without rerolling the map.
+    // Explicit early calls and later defeats keep the usual consequences.
+    public bool CanRecover => S.End == Result.Lost && S.Wave == 1 && !S.FirstWaveCalled &&
+        S.HumanLost == 0 && S.FriendlyLost == 0 && S.People.All(a => !a.Resident);
+
+    public bool RecoverMine()
+    {
+        if (!CanRecover)
+            return false;
+        foreach (var a in S.People)
+        {
+            if (a.Human)
+                AtCell[a.Pos] = null;
+            else if (a.Act == Act.Flee)
+                a.RestUntil = S.Time;
+        }
+        S.People.RemoveAll(a => a.Human);
+        S.Queue.Clear();
+        S.Lanes = S.Fronts = [];
+        S.Events.Clear();
+        S.Notices.Clear();
+        S.End = Result.Running;
+        S.Well = MaxWell;
+        S.Hit = S.Wave = 0;
+        S.NoGuests = false;
+        S.NextGuest = S.Time + Hz;
+        S.NextWave = S.Time + R.Préavis * Hz + 1;
+        Say(Tr("Puits rétabli · recrutement actif", "Well restored · recruitment open"), Centre);
+        return true;
+    }
+
     public bool CallWave()
     {
         if (S.End != Result.Running || S.Wave >= Waves.Length || S.WaveOn)
             return false;
+        if (S.Wave == 0)
+            S.FirstWaveCalled = true;
         S.NextWave = Math.Min(S.Time + R.Appel * Hz, S.NextWave);
         Warn();
         return true;
@@ -23,6 +80,7 @@ public sealed partial class Mine
     }
     void Siege()
     {
+        HoldFirstWave();
         if (S.Wave < Waves.Length && S.Time >= S.NextWave - R.Préavis * Hz)
         {
             Warn();
@@ -53,11 +111,17 @@ public sealed partial class Mine
                     throw new InvalidDataException(Tr("Champion en double", "Duplicate champion"));
                 S.HeroArrived = true;
             }
+            if (entry.Role == Role.Zelda)
+            {
+                if (S.ZeldaArrived)
+                    throw new InvalidDataException(Tr("Zelda en double", "Duplicate Zelda"));
+                S.ZeldaArrived = true;
+            }
             var a = Spawn(entry.Role, p);
             S.Queue.RemoveAt(i--);
             Trace?.Invoke($"arrivée {a.Role} #{a.Id} par {entry.Lane} à {S.Time}");
-            if (a.Role == Role.Hero || Detection || S.People.Any(u => u.Role == Role.Scout && u.Alive))
-                Say(a.Role == Role.Hero ? Tr("Le champion approche", "The champion approaches") : $"{Data(a).Name} · {Lane(entry.Lane)}", p, true, 5);
+            if (a.Champion || Detection || S.People.Any(u => u.Role == Role.Scout && u.Alive))
+                Say($"{Data(a).Name} · {Lane(entry.Lane)}", p, true, 5);
         }
     }
     Unit Nearest(Unit a, int radius, bool line = true)
@@ -123,7 +187,7 @@ public sealed partial class Mine
     }
     public bool Spotted(Unit enemy)
     {
-        if (!enemy.Human || Detection || enemy.Role == Role.Hero || Distance(enemy.Pos, Centre) <= 7)
+        if (!enemy.Human || Detection || enemy.Champion || Distance(enemy.Pos, Centre) <= 7)
             return true;
         return S.People.Any(u => !u.Human && u.Alive && Distance(u.Pos, enemy.Pos) <= (u.Role == Role.Scout ? 10 : 4));
     }
@@ -131,7 +195,7 @@ public sealed partial class Mine
     bool Intercept(Unit u)
     {
         int flag = RallyFor(u);
-        bool ordered = Valid(S.Rally[0]) || Valid(S.Rally[1]);
+        bool ordered = u.Role != Role.Phantom && (Valid(S.Rally[0]) || Valid(S.Rally[1]));
         Search(u.Pos, u);
         int best = Infinity, post = -1;
         Unit enemy = null;
@@ -146,6 +210,8 @@ public sealed partial class Mine
             if (q < 0)
                 continue;
             int value = dist[q] + d * 4 - (b.Id == u.Target ? 17 : 0) - (Rim(b.Pos) ? 115 : 0);
+            if (u.Role == Role.Phantom && b.Champion)
+                value -= b.Role == Role.Hero ? 200 : 125;
             if (value < best)
             {
                 enemy = b;
@@ -230,7 +296,10 @@ public sealed partial class Mine
             {
                 int p = At(x, y);
                 if (!Valid(p) || p == b.Pos || Distance(p, b.Pos) > reach || dist[p] >= cost || C[p].Solid ||
-                    AtCell[p] != null && AtCell[p] != a || !Visible(p, b.Pos))
+                    !Visible(p, b.Pos))
+                    continue;
+                if (AtCell[p] is { } occupant && occupant != a &&
+                    (a.Role != Role.Phantom || occupant.Human || occupant.Act == Act.Emerge))
                     continue;
                 best = p;
                 cost = dist[p];
@@ -361,6 +430,15 @@ public sealed partial class Mine
         a.Act = Act.Attack;
         if (a.Cool > S.Time)
             return;
+        if (a.Role == Role.Zelda && S.Time >= a.LastStrike + 8 * Hz)
+        {
+            // Face is fixed until the strike lands. A marked unit can move out.
+            a.Act = Act.Windup;
+            a.Wait = S.Time + 16;
+            a.LastStrike = S.Time;
+            Emit(Fx.Warning, a.Pos, a.Pos, 16);
+            return;
+        }
         if ((a.Role == Role.Hero || a.Role == Role.Giant) && S.Time >= a.LastStrike + 60)
         {
             a.Act = Act.Windup;
@@ -372,6 +450,11 @@ public sealed partial class Mine
         bool ranged = Distance(a.Pos, b.Pos) > 1;
         a.Swing = S.Time + 4;
         a.Cool = S.Time + Data(a).Délai;
+        if (a.Role == Role.Phantom && ++a.Combo == 3)
+        {
+            Crescent(a);
+            return;
+        }
         Emit(ranged ? a.Role == Role.Mage ? Fx.Magic : Fx.Arrow : Fx.Blow, a.Pos, b.Pos, ranged ? 5 : 4);
         int hit = Power(a);
         if (a.Role == Role.Warden)
@@ -384,6 +467,19 @@ public sealed partial class Mine
         Hurt(b, hit, a.Pos, ranged, a);
     }
     int Power(Unit a) => Math.Max(1, Data(a).Dégâts + Math.Min(6, a.Xp) - (a.Mood < 35 ? 4 : 0));
+    // The overlay and damage walk exactly the same three cells. Stone, closed
+    // doors, lava and the well stop the light. An ally in the line is unharmed.
+    public IEnumerable<int> LightBlade(Unit a)
+    {
+        int p = a.Pos;
+        for (int i = 0; i < 3; i++)
+        {
+            p = Next(p, a.Face);
+            if (!Valid(p) || !C[p].Pass || C[p].Solid)
+                yield break;
+            yield return p;
+        }
+    }
     bool ResolveWindup(Unit a)
     {
         if (a.Act != Act.Windup)
@@ -395,6 +491,16 @@ public sealed partial class Mine
         a.Swing = S.Time + 5;
         a.Cool = S.Time + 19;
         a.Exposed = S.Time + 16;
+        if (a.Role == Role.Zelda)
+        {
+            foreach (int p in LightBlade(a))
+            {
+                Emit(Fx.Magic, a.Pos, p, 6);
+                if (AtCell[p] is { Alive: true, Human: false } victim)
+                    Hurt(victim, Power(a) + 6, a.Pos, true, a);
+            }
+            return true;
+        }
         Emit(Fx.Shock, a.Pos, a.Pos, 8);
         foreach (var b in S.People)
         {
@@ -413,6 +519,13 @@ public sealed partial class Mine
         bool front = a.Face == Dir(a.Pos, source);
         if (a.Role == Role.Sentinel && front)
             amount = Math.Max(1, amount / 2);
+        if (a.Role == Role.Phantom && missile && front)
+        {
+            amount = Math.Max(1, amount / 4);
+            Emit(Fx.Sparks, a.Pos);
+        }
+        if (a.Role == Role.Zelda && a.Exposed > S.Time)
+            amount += amount / 2;
         if (a.Role == Role.Hero)
         {
             if (a.Exposed > S.Time)
@@ -425,6 +538,8 @@ public sealed partial class Mine
             }
         }
         a.Hp -= amount;
+        if (attacker?.Role == Role.Phantom)
+            Trace?.Invoke($"Phantom #{attacker.Id} vs {a.Role} #{a.Id} hit={amount} hp={Math.Max(0, a.Hp)} t={S.Time}");
         a.LastSeen = S.Time;
         if (a.Hp > 0)
             return;
@@ -448,8 +563,12 @@ public sealed partial class Mine
         if (a.Human)
         {
             S.HumanLost++;
+            if (S.HumanLost == PhantomFlames && !S.PhantomCalled)
+                Say(Tr("Quatre flammes · Chevalier fantôme sous Pouvoirs", "Four flames · Phantom Knight unlocked in Powers"), Centre);
             if (a.Role == Role.Hero)
                 S.HeroDead = true;
+            if (a.Role == Role.Zelda)
+                S.ZeldaDead = true;
         }
         else
             S.FriendlyLost++;

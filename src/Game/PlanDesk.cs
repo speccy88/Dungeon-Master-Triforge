@@ -27,7 +27,6 @@ public sealed partial class ValboisDungeonMod
         }
         g.P.Pixels(area.Width, area.Height, planImage.Bits, area);
     }
-    bool ShowGoals => S.Tutorial || S.Time < 120 * Hz && (mine.Count(Core.Room.Dorm) == 0 || mine.Count(Core.Room.Coop) == 0 || mine.Count(Core.Room.Yard) == 0);
     static readonly Color[] planColors = [Gold, Red, Jade, Lilac];
 
     string LayoutTip(List<int> additions)
@@ -71,6 +70,7 @@ public sealed partial class ValboisDungeonMod
                 !estimate.CanPlace ? Tr("Terminé", "Done") : Tr("Planifier", "Queue");
             string description = i switch
             {
+                0 when S.MirrorVeins.Length > 0 => Tr($"Filons déplacés  ·  {S.MirrorVeins.Length}", $"Shifted veins  ·  {S.MirrorVeins.Length}"),
                 0 => Tr("4 filons · bruit au nord", "4 veins · north noise"),
                 1 => Tr("4 × 3 · six lits", "4 × 3 · six beds"),
                 2 => Tr("4 × 2 · deux nids", "4 × 2 · two nests"),
@@ -89,7 +89,19 @@ public sealed partial class ValboisDungeonMod
             if (estimate.CanPlace)
                 g.Text(amount + Tr(" rubis", " rupees"), rx + 357, row + 42, 123, 16, Gold, true);
 
-            float u = left + (X(plan.From) - 8) * pitch, v = top + (Y(plan.From) - 11) * pitch;
+            if (i == 0 && S.MirrorVeins.Length > 0)
+            {
+                foreach (int pos in S.MirrorVeins)
+                {
+                    float px = left + (X(pos) - Mid + 8) * pitch, py = top + (Y(pos) - Mid + 5) * pitch;
+                    if (mine.C[pos].Land != Ground.Ore)
+                        continue;
+                    g.Fill(px, py, pitch, pitch, color * (hot ? .33f : .13f));
+                    g.Frame(px+1, py+1, pitch-2, pitch-2, color, hot ? 3 : 2);
+                }
+                continue;
+            }
+            float u = left + (X(plan.From) - Mid + 8) * pitch, v = top + (Y(plan.From) - Mid + 5) * pitch;
             float w = (X(plan.To) - X(plan.From) + 1) * pitch, h = (Y(plan.To) - Y(plan.From) + 1) * pitch;
             g.Fill(u, v, w, h, color * (hot ? .33f : .13f));
             g.Frame(u + 1, v + 1, w - 2, h - 2, color, hot ? 3 : 2);

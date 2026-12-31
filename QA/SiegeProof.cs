@@ -4,18 +4,21 @@ partial class Checks
 {
     void Sound()
     {
+        // Populate the colony for the ordinary timed siege, with no extra mining.
+        Opening(false);
         Assert(m.Forecast(3).SequenceEqual(new[] { 0, 1, 2 }));
         Do(Tool.Dig, 20, 14);
-        Run(14);
+        Run(38);
         Assert(s.Sound.SequenceEqual(new[] { 0, 2, 0 }) && m.Forecast(1)[0] == 1);
         Do(Tool.Dig, 9, 17, 9, 19);
+        AtTime(170);
+        Do(Tool.Dig, 20, 13, 22, 13);
         AtTime(194);
         Assert(s.Sound.SequenceEqual(new[] { 4, 2, 0 }) && m.Forecast(1)[0] == 0);
         Assert(s.Lanes.Length == 0);
         AtTime(195);
         Assert(s.Lanes.Single() == 0 && s.NextWave - s.Time == 450);
-        Do(Tool.Dig, 20, 13, 22, 13);
-        Run(30);
+        Run(44);
         Assert(s.Sound[1] == 6 && m.Forecast(1)[0] == 1 && s.Lanes.Single() == 0);
         AtTime(240);
         Assert(s.Wave == 1 && s.Sound[0] == 2 && s.Sound[1] == 6 && s.Queue.Count == 3 && s.Queue.All(e => e.Lane == 0));
@@ -23,7 +26,7 @@ partial class Checks
     }
     void Barricades()
     {
-        int[] blocks = [At(1, 13), At(21, 1), At(30, 22)];
+        int[] blocks = [Next(s.Gates[0], 1), Next(s.Gates[1], 2), Next(s.Gates[2], 3)];
         for (int i = 0; i < 3; i++)
         {
             Assert(m.OpenGate(i));
@@ -35,7 +38,7 @@ partial class Checks
             Assert(!m.OpenGate(i));
         }
         s.Wave = 1;
-        Assert(m.CallWave() && s.Time == 0 && s.Money == 180 && s.Lanes.Single() == 0 && s.NextWave == 100);
+        Assert(m.CallWave() && s.Time == 0 && s.Money == 120 && s.Lanes.Single() == 0 && s.NextWave == 100);
         Run(9);
         Assert(!s.WaveOn);
         AtTime(10);
@@ -51,12 +54,12 @@ partial class Checks
     }
     void Ranged()
     {
-        int a = At(4, 14), b = At(6, 14), mid = At(5, 14);
+        int a = Plot(4, 14), b = Plot(6, 14), mid = Plot(5, 14);
         Assert(m.Visible(a, b));
         c[mid].Device = Device.Wall;
         c[mid].Hp = 120;
         m.Rebuild();
-        Assert(!m.Visible(a, b) && !m.Visible(b, a) && !m.Visible(At(4, 13), mid + 1));
+        Assert(!m.Visible(a, b) && !m.Visible(b, a) && !m.Visible(Plot(4, 13), mid + 1));
         var archer = m.Spawn(Role.Bow, a);
         var guard = m.Spawn(Role.Sentinel, b);
         guard.Stun = 100;
@@ -73,7 +76,7 @@ partial class Checks
         guard.Face = 3;
         m.Step();
         Assert(guard.Hp == m.Data(guard).Vie - 4);
-        var z = m.Spawn(Role.Guard, At(7, 14));
+        var z = m.Spawn(Role.Guard, Plot(7, 14));
         m.Hurt(z, 999, Centre);
         Assert(z.Revived && z.Hp == m.Data(z).Vie / 2);
         m.Hurt(z, 999, Centre);
@@ -104,7 +107,7 @@ partial class Checks
             if (s.Queue.Count > 0)
                 Assert(s.End == Result.Running);
         }
-        Assert(s.End == Result.Won && s.HumanLost == 9);
+        Assert(s.End == Result.Won && s.ZeldaDead && s.ZeldaArrived && s.HumanLost == 9);
         string frozen = Snapshot();
         m.Step();
         Assert(frozen == Snapshot());
@@ -118,13 +121,13 @@ partial class Checks
             s.Time = 100;
             foreach (var u in s.People)
                 u.Stun = 200;
-            c[At(15, 10)].Land = c[At(17, 10)].Land = Ground.Floor;
-            int spike = At(16, 11);
+            c[Plot(15, 10)].Land = c[Plot(17, 10)].Land = Ground.Floor;
+            int spike = Plot(16, 11);
             c[spike].Device = Device.Spikes;
             c[spike].Hp = m.R.Dispositifs[Device.Spikes].Vie;
             c[spike].Seen = known;
             m.Rebuild();
-            var h = m.Spawn(Role.Hero, At(16, 10));
+            var h = m.Spawn(Role.Hero, Plot(16, 10));
             m.Step();
             Assert(h.Choice == (known ? 2 : 1) && (h.Pos == spike) != known,
                 $"piège connu={known} choix={h.Choice} position={X(h.Pos)},{Y(h.Pos)} coût={h.PathCost}/{h.Alternative}");
@@ -132,9 +135,9 @@ partial class Checks
         }
         Start();
         s.Time = 100;
-        var hero = m.Spawn(Role.Hero, At(16, 11));
-        var one = m.Spawn(Role.Sentinel, At(16, 12));
-        var two = m.Spawn(Role.Pike, At(15, 11));
+        var hero = m.Spawn(Role.Hero, Plot(16, 11));
+        var one = m.Spawn(Role.Sentinel, Plot(16, 12));
+        var two = m.Spawn(Role.Pike, Plot(15, 11));
         one.Stun = two.Stun = 180;
         m.Step();
         Assert(hero.Act == Act.Windup && hero.Wait == s.Time + 13);
@@ -169,7 +172,7 @@ partial class Checks
     void Projection()
     {
         foreach (var (w, h) in new (int, int)[] { (1280, 720), (1440, 900), (1920, 1080), (2560, 1440), (1024, 768) })
-            foreach (int p in new[] { 0, 31, 992, 1023, Centre })
+            foreach (int p in new[] { 0, N - 1, Size - N, Size - 1, Centre })
             {
                 var v = new View();
                 v.Resize(w, h);
@@ -188,6 +191,11 @@ partial class Checks
                     Assert(v.CellAt(-1, y) == -1 && v.CellAt(w, y) == -1);
                 }
                 Assert(initial == v.Zoom);
+                v.Change(-100, w / 2, h / 2);
+                Assert(v.Zoom == v.Overview);
+                v.Center(p);
+                Assert(v.CellAt(v.ScreenX(p), v.ScreenY(p)) == p && v.ScreenY(p) < h * .8f);
+                Assert(v.WorldWidth >= Math.Min(Pixels, w) && v.WorldHeight >= Math.Min(Pixels, h));
             }
     }
 }

@@ -6,8 +6,73 @@ namespace ValboisDungeon.Art;
 
 public sealed partial class Scene
 {
+    static readonly uint Violet = RGB(0xe871ff);
+
+    void PhantomGlow(Unit u, int x, int y, int top, bool stacked)
+    {
+        int left = mine.PhantomLeft(u);
+        if (u.Act == Act.Emerge)
+        {
+            img.Glow(x, y - 9, 25, 67, 17, 108);
+            return;
+        }
+        // A fading trail arcs through the actual direction of the hit.
+        int phase = 24 - (u.Swing * 6 - tick);
+        if (phase is >= 0 and < 24)
+        {
+            double heading = (u.Face - 1) * Math.PI / 2;
+            int length = u.Combo == 0 ? 26 : 17;
+            for (int k = 0; k < 19; k++)
+            {
+                double angle = heading + (phase - 9 - k * .38) * .127;
+                int r = length - k / 6;
+                int a = x + (int)Math.Round(r * Math.Cos(angle));
+                int b = y - 10 + (int)Math.Round(.78 * r * Math.Sin(angle));
+                img.Blend(a, b, Violet, 241 - 12 * k);
+                img.Blend(a, b - 1, Light, 226 - 11 * k);
+            }
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            int age = (tick + 17 * i) % 51;
+            int a = x + (int)(13 * Math.Cos(tick * .055 + i * 2.09));
+            int b = y - 2 - age / 3;
+            img.Blend(a, b, Violet, 250 - age * 4);
+        }
+        // Separate lifetime from health. The ring remains teal like the colony.
+        uint color = left < 5 * Hz ? Gold : Violet;
+        if (stacked)
+        {
+            int height = Math.Max(1, 13 * left / Mine.PhantomDuration);
+            img.Rect(x - 19, y - 23, 3, 15, Ink);
+            img.Rect(x - 18, y - 9 - height, 1, height, color);
+        }
+        else
+        {
+            int width = Math.Max(1, 16 * left / Mine.PhantomDuration);
+            img.Rect(x - 9, top - 6, 18, 3, Ink);
+            img.Rect(x - 8, top - 5, width, 1, color);
+        }
+    }
+
     void PowerTarget(int cursor, int lane)
     {
+        if (lane == Mine.PhantomPower)
+        {
+            if (!Valid(cursor))
+                return;
+            bool valid = mine.S.Pending?.Target == cursor || mine.CheckPower(lane, cursor).Ok;
+            uint tint = valid ? Violet : Blood;
+            int x = SX(cursor), y = SY(cursor);
+            img.Rect(x - 7, y - 7, 15, 15, tint, 78);
+            img.Frame(x - 8, y - 8, 16, 16, tint);
+            if (valid)
+            {
+                var pic = recipes.Frame("Phantom", 0);
+                img.Paste(pic, x - pic.W / 2, y + 7 - pic.H, alpha: 168);
+            }
+            return;
+        }
         uint color = Channels[lane];
         if (!mine.Linked[cursor] || mine.C[cursor].Solid)
             return;
@@ -41,7 +106,7 @@ public sealed partial class Scene
     }
     void PowerBurst(Pulse e, int x, int y, float t)
     {
-        uint c = Channels[e.Variant];
+        uint c = e.Variant == Mine.PhantomPower ? Violet : Channels[e.Variant];
         if (e.Kind == Fx.Ripple)
         {
             int r = (int)(4 + 34 * (1 - (1 - t) * (1 - t)));

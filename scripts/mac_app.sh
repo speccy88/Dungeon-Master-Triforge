@@ -26,9 +26,9 @@ cp scripts/Info.plist "$app"
 cp scripts/profile.py scripts/settings.json "$res/scripts/"
 cp "dist/$archive" "$res/dist/"
 for side in 16 32 128 256 512; do
-    magick Package/icon.png -sample "${side}x${side}" -strip "PNG24:$icons/icon_${side}x${side}.png"
+    magick Package/icon.png -filter Lanczos -resize "${side}x${side}" -strip "PNG32:$icons/icon_${side}x${side}.png"
     large=$((side*2))
-    magick Package/icon.png -sample "${large}x${large}" -strip "PNG24:$icons/icon_${side}x${side}@2x.png"
+    magick Package/icon.png -filter Lanczos -resize "${large}x${large}" -strip "PNG32:$icons/icon_${side}x${side}@2x.png"
 done
 iconutil -c icns "$icons" -o "$res/DungeonMaster.icns"
 xcrun swiftc -O -target arm64-apple-macosx13.0 -module-cache-path "$PWD/.triforge/swift-cache" scripts/Launcher.swift -o "$app/MacOS/DungeonMaster"

@@ -7,6 +7,8 @@ public sealed partial class Mine
     public static readonly Role[] Families = [Role.Smith, Role.Mage, Role.Pike, Role.Sentinel, Role.Guard, Role.Giant, Role.Warden, Role.Scout];
     public string Need(Role role)
     {
+        if (role == Role.Phantom)
+            return Tr("Invocation uniquement", "Summon only");
         Stats need = R.Unités[role];
         if (need.Limite > 0 && S.People.Count(a => a.Role == role && !a.Leaving) >= need.Limite)
             return Tr("Deux éclaireurs maximum", "Two scouts maximum");
@@ -95,6 +97,8 @@ public sealed partial class Mine
     }
     public string Condition(Unit u)
     {
+        if (u.Role == Role.Phantom)
+            return Tr("Invocation   ·   ", "Summon   ·   ") + Clock(PhantomLeft(u) + Hz - 1);
         if (u.Leaving)
             return Tr("Retour au puits", "Returning to the well");
         if (u.Bed < 0 && u.Resident)
@@ -279,7 +283,7 @@ public sealed partial class Mine
             if (u.Pos == u.Goal)
             {
                 S.Research++;
-                if (S.Research % (R.Recherche * Hz) == 0)
+                if (S.Research % StudyTicks == 0)
                 {
                     Emit(Fx.Magic, u.Pos, u.Pos, 18);
                     Say(SlowSeal ? Tr("Sceau de lenteur découvert", "Slowing seal unlocked") : Tr("Détection à distance acquise", "Long-range detection unlocked"), u.Pos);
@@ -390,7 +394,7 @@ public sealed partial class Mine
             if (brace)
                 C[target].Braced = true;
             else
-                C[target].Ammo = R.Dispositifs[C[target].Device].Charges;
+                C[target].Ammo = Charges(C[target].Device);
             Emit(Fx.Sparks, target);
             Release(a);
         }
@@ -421,7 +425,7 @@ public sealed partial class Mine
                 a.Swing = S.Time + 4;
                 Emit(Fx.Sparks, a.Pos);
             }
-            if (j.Work >= R.Fabrication * Hz)
+            if (j.Work >= CraftTicks)
             {
                 j.Box = a.Pos;
                 S.Manufactured++;

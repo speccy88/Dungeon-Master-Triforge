@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Core/*.cs" Link="Core/%(Filename).cs" />
-    <Compile Include="../src/Game/Pixel.cs;../src/Game/Insignia.cs" Link="Art/%(Filename).cs"/>
+    <Compile Include="../src/Game/Pixel.cs;../src/Game/Insignia.cs;../src/Game/RoyalArt.cs;../src/Game/PhantomArt.cs" Link="Art/%(Filename).cs"/>
     <None Include="../Content/*" Link="Content/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>

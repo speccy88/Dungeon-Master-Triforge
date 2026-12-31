@@ -11,9 +11,9 @@ partial class Checks
     Cell[] c => m.C;
     static bool log;
     int max;
-    void Start()
+    void Start(Realm realm = Realm.Valbois)
     {
-        m = new(Rules.Load(dir), File.ReadAllLines(Path.Combine(dir, "valbois.map")));
+        m = new(Rules.Load(dir), File.ReadAllLines(Path.Combine(dir, realm.FileName())), realm: realm);
         if (log)
             m.Trace = Console.WriteLine;
         max = 4;
@@ -23,9 +23,11 @@ partial class Checks
         if (!ok)
             throw new Exception(error);
     }
+    // Scenario coordinates refer to the original central 32-tile blueprint.
+    static int Plot(int x, int y) => NearWell(x - 16, y - 16);
     void Do(Tool tool, int x, int y, int x2 = -1, int y2 = -1, int direction = 0)
     {
-        foreach (int p in Box(At(x, y), x2 < 0 ? At(x, y) : At(x2, y2)))
+        foreach (int p in Box(Plot(x, y), x2 < 0 ? Plot(x, y) : Plot(x2, y2)))
         {
             var check = m.OrderAt(p, tool, direction);
             Assert(check.Ok, $"{tool} ({X(p)},{Y(p)}) · {check.Text}");
@@ -93,7 +95,7 @@ partial class Checks
         Do(Tool.Dorm, 10, 17, 13, 19);
         Do(Tool.Coop, 19, 17, 22, 18);
         Do(Tool.Yard, 12, 13, 13, 14);
-        Assert(s.Reserved == 116 && s.Money == 64);
+        Assert(s.Reserved == 116 && s.Money == 4);
         if (ore)
             Do(Tool.Dig, 20, 13, 21, 14);
     }
@@ -107,7 +109,7 @@ partial class Checks
     void First()
     {
         Opening(true);
-        Run(90);
+        Run(105);
         Report();
         Assert(!s.Tutorial && s.Deposited > 0 && s.Meals > 0 && m.Count(Room.Dorm) == 6 && m.Count(Room.Coop) == 2 && m.Count(Room.Yard) == 1);
         m.CallWave();
@@ -123,27 +125,43 @@ partial class Checks
     }
     void Loss()
     {
+        Assert(m.CallWave() && s.FirstWaveCalled && !m.Protected);
+        Restore();
         Run(500);
         Report();
-        Assert(s.End == Result.Lost);
+        Assert(s.End == Result.Lost && !m.CanRecover);
     }
     static void Main(string[] args)
     {
+        if (args.Contains("--phantom"))
+        {
+            PhantomSheet();
+            return;
+        }
+        if (args.Contains("--brand"))
+        {
+            WriteBrand();
+            return;
+        }
         if (args.Contains("--covers"))
         {
             WriteCovers();
             return;
         }
+        writeOrders = args.Contains("--orders");
+        if (writeOrders)
+            Locale.English = true;
         log = args.Contains("--log");
         var o = new Checks();
-        var tests = new Dictionary<string, Action>{{"premier",o.First},{"simple",o.Auto},{"siège",o.Campaign},{"défaite",o.Loss},
+        var tests = new Dictionary<string, Action>{{"protection",o.OpeningProtection},{"reconstruction",o.Recovery},{"zelda",o.RoyalChampions},{"pacte",o.PhantomPact},{"balayage",o.PhantomCombat},{"duel",o.PhantomDuel},{"armure",o.PhantomSprites},{"premier",o.First},{"simple",o.Auto},{"siège",o.Campaign},{"défaite",o.Loss},
+            {"terrain",o.SaveTerrain},{"géographie",o.Geography},{"expansion",o.Expansion},{"hyrule",o.Expedition},{"retour",o.ReturnJourney},{"rythme",o.Tempo},{"devis",o.Quotes},{"relève",o.Relays},{"boussole",o.Dial},
             {"rectangle",o.Rectangle},{"trésor",o.FullStorage},{"salles",o.Rooms},{"accès",o.Access},{"secours",o.Relief},
             {"sentinelle",o.Sentinel},{"repas",o.Race},{"sortie",o.BlockedWell},{"métiers",o.Specialists},{"caisses",o.Craft},
             {"bruit",o.Sound},{"brèche",o.Barricades},{"tir",o.Ranged},{"champion",o.LastWave},{"reprise",o.Replay},{"caméra",o.Projection},{"variantes",o.Variants},
             {"croisement",o.Stalled},{"nids",o.CoopSplit},{"réservation",o.RingBlocked},{"vente",o.Sales},{"tactique",o.Tactics},{"plans",o.Plans},{"pont",o.Crossing},{"pouvoirs",o.Strategy},{"ciblage",o.Targeting},{"faille",o.RiftCampaign},{"stress",o.Stress}};
         foreach (var (key, test) in tests)
         {
-            if ((key is "variantes" or "stress" || args.Any(a => !a.StartsWith("--"))) && !args.Contains(key))
+            if ((key is "variantes" or "stress" or "hyrule" or "retour" || args.Any(a => !a.StartsWith("--"))) && !args.Contains(key))
                 continue;
             o.Start();
             var time = Stopwatch.StartNew();

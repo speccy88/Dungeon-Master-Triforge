@@ -10,15 +10,16 @@ partial class Checks
             Start();
             var rng = new Random(23001 + scenario);
             Opening(true);
-            Run(42);
+            Run(85);
             Do(Tool.Forge, 14, 18, 15, 19);
-            Do(Tool.Archive, 16, 18, 17, 19);
             Do(Tool.Dig, 8, 17, 9, 19);
+            Run(55);
+            Do(Tool.Archive, 16, 18, 17, 19);
             for (int i = 0; i < 3400 && s.End == Result.Running; i++)
             {
                 if (i % 7 == 0)
                 {
-                    int p = At(rng.Next(5, 27), rng.Next(8, 24));
+                    int p = Plot(rng.Next(5, 27), rng.Next(8, 24));
                     var t = c[p];
                     int option = rng.Next(100);
                     if (t.Job != null)
@@ -47,7 +48,7 @@ partial class Checks
                     else
                     {
                         s.Defence = rng.Next(2);
-                        m.OrderAt(At(rng.Next(9, 22), rng.Next(12, 20)), Tool.Rally);
+                        m.OrderAt(Plot(rng.Next(9, 22), rng.Next(12, 20)), Tool.Rally);
                     }
                 }
                 m.Step();
@@ -69,8 +70,8 @@ partial class Checks
     {
         // Le bout de la mine est en cul-de-sac. Deux équipes s'y croisent en sens opposé.
         Do(Tool.Dig, 18, 22, 20, 22);
-        Run(45);
-        Assert(s.Deposited == 145 && s.Loose == 0 && s.Transit == 0 && m.WorkSites.Count == 0);
+        Run(95);
+        Assert(s.Deposited == 70 && s.Loose == 0 && s.Transit == 0 && m.WorkSites.Count == 0);
         Assert(s.Sound[2] == 4);
         Restore();
     }
@@ -97,11 +98,11 @@ partial class Checks
             var a = m.AtCell[p] ?? m.Spawn(Role.Miner, p);
             a.Stun = 600;
         }
-        Assert(m.Hire() && s.Reserved == 30 && s.Money == 150 && s.PendingWorker > 0);
-        Assert(!m.Hire() && !m.Spend(151));
+        Assert(m.Hire() && s.Reserved == 40 && s.Money == 80 && s.PendingWorker > 0);
+        Assert(!m.Hire() && !m.Spend(81));
         Restore();
         m.Hurt(m.AtCell[Ring[0]], 900, Centre);
         Run(2);
-        Assert(s.PendingWorker == 0 && s.Gold == 150 && s.Spent == 30 && s.Reserved == 0);
+        Assert(s.PendingWorker == 0 && s.Gold == 80 && s.Spent == 40 && s.Reserved == 0);
     }
 }

@@ -22,7 +22,7 @@ def main():
     p.campaign()
     source = check(PROFILE)
     # Le moteur écrit une seule image de contrôle après la partie.
-    last = p.start + 1040 * 30
+    last = p.start + 1100 * 30
     out = run(
         args.name,
         shots=str(last),
@@ -30,6 +30,7 @@ def main():
         mouse=";".join(p.mouse),
         mods=PROFILE / "Mods",
         title=True,
+        opening="valbois",
         live=True,
         timeout=920,
         engine=ENGINE,
@@ -72,9 +73,9 @@ def main():
     print(json.dumps(measurements, indent=2))
     (out / "long.json").write_text(json.dumps(measurements, indent=2) + "\n")
     assert "0 substitutions." in trace
-    assert trace.count("arrivée Hero #") == 1 and trace.count("arrivée ") == 31
-    assert s["End"] == 1 and s["HeroDead"] and s["HumanLost"] == 31
-    assert s["Extracted"] == s["Deposited"] == 1030 and s["Manufactured"] == 7
+    assert trace.count("arrivée Hero #") == trace.count("arrivée Zelda #") == 1 and trace.count("arrivée ") == 31
+    assert s["End"] == 1 and s["HeroDead"] and s["ZeldaDead"] and s["HumanLost"] == 31
+    assert s["Extracted"] == s["Deposited"] == 600 and s["Manufactured"] == 7
     assert int(measurements["frames"]) > 28000
 
 

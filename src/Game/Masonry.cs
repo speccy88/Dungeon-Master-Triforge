@@ -49,8 +49,8 @@ public sealed partial class Scene
                 ground.Line(x + 10, y + 6, x + 12, y + 8, RGB(0x393843));
                 ground.Dot(x + 9, y + 7, RGB(0x81726f));
             }
-            if (Distance(p, Centre) > 6 && !Open(Next(p, 0)) && openH && n % 3 == 0 &&
-                mine.C[p - 32].Land == Ground.Soil)
+            if (p >= N && Distance(p, Centre) > 6 && !Open(Next(p, 0)) && openH && n % 3 == 0 &&
+                mine.C[p - N].Land == Ground.Soil)
                 Brace(x + 8, y);
         }
         Courtyard();
@@ -99,7 +99,7 @@ public sealed partial class Scene
     }
     void Courtyard()
     {
-        const int cx = 16 * 16 + 8, cy = cx + 3;
+        const int cx = Mid * 16 + 8, cy = cx + 3;
         // Dalle de la margelle. Les bases des salles voisines ont priorité sur la rosace.
         for (int j = -30; j <= 30; j++)
             for (int i = -36; i <= 36; i++)

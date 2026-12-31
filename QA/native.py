@@ -34,9 +34,24 @@ def run(
     virtual_audio=False,
     resolution=None,
     keep_settings=False,
+    opening=None,
+    keep_frames=None,
+    aspect=None,
 ):
     if not re.fullmatch("[A-Za-z0-9_-]+", name):
         raise ValueError(name)
+    # A fresh file opens the campaign board. Select free play with the
+    # actual button, leaving existing saves and board tests untouched.
+    if opening and not previous:
+        x = {"valbois": 923, "rift": 1113, "woods": 1012}[opening]
+        y = 481 if opening == "woods" else 653
+        assert title and "--DM_DIRECT=1" in extra
+        actions = [f"208:{x},{y}", f"215-219:{x},{y}:L", "222:640,360"]
+        if mouse:
+            actions.extend(mouse.split(";"))
+        mouse = ";".join(sorted(actions, key=lambda a: int(re.split(r"[:-]", a)[0])))
+        if not live:
+            shots = ";".join(map(str, sorted({209, 224, *map(int, shots.split(";"))})))
     out = RUNS / name
     out.mkdir(mode=0o700, parents=True)
     pf = out / "profile"
@@ -59,6 +74,8 @@ def run(
     if resolution:
         assert re.fullmatch(r"[0-9]+x[0-9]+", resolution)
         conf["display"].update(resolution=resolution, renderLines=int(resolution.split("x")[1]))
+    if aspect:
+        conf["display"]["aspectRatio"] = aspect
     env = os.environ.copy()
     if virtual_audio:
         conf["audio"]["enabled"] = True
@@ -125,10 +142,19 @@ def run(
                     dict(seconds=time.monotonic() - t, exit=proc.returncode, cpu_rssKiB=samples), indent=2
                 )
             )
+    # Fast playback needs intermediate renders to refresh the HUD's click
+    # targets. Verify every requested frame before retaining the named views.
+    expected = {int(f) for f in shots.split(";")}
+    keep = expected if keep_frames is None else set(keep_frames)
+    assert keep and keep <= expected
+    captured = all((out / "raw" / f"shot_{f}.png").exists() for f in expected)
     for file in (out / "raw").glob("shot_*.png"):
+        if captured and not proc.returncode and int(file.stem[5:]) not in keep:
+            file.unlink()
+            continue
         # Triforge capture aussi le canal alpha inutilisé sous macOS.
         # Conserver une seule copie locale des pixels RVB qui sont affichés.
-        sp.run(["magick", file, "-alpha", "off", "PNG24:" + str(out / file.name)], check=True)
+        sp.run(["magick", file, "-alpha", "off", "-define", "png:compression-level=2", "PNG24:" + str(out / file.name)], check=True)
         if (out / file.name).stat().st_size > 0:
             file.unlink()
     log = pf / "Mods/mods.log"
@@ -138,7 +164,7 @@ def run(
     if (
         proc.returncode
         or not log.exists()
-        or any(not (out / f"shot_{f}.png").exists() for f in shots.split(";"))
+        or not captured or any(not (out / f"shot_{f}.png").exists() for f in keep)
     ):
         print((out / "console.txt").read_text(errors="replace")[-1600:])
         raise RuntimeError(name)
@@ -156,6 +182,8 @@ if __name__ == "__main__":
     for a in ["keys", "mouse", "pad", "previous", "pack"]:
         p.add_argument("--" + a)
     p.add_argument("--resolution")
+    p.add_argument("--aspect")
+    p.add_argument("--opening", choices=["woods", "rift", "valbois"])
     p.add_argument("--keep-settings", action="store_true")
     for a in ["title", "live"]:
         p.add_argument("--" + a, action="store_true")
